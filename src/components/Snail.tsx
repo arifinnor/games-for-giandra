@@ -1,0 +1,160 @@
+import React from 'react';
+
+interface SnailProps {
+  orientation: 'left' | 'right';
+  isMoving: boolean;
+  isWiggling: boolean;
+  isEating: boolean;
+}
+
+export const Snail: React.FC<SnailProps> = ({
+  orientation,
+  isMoving,
+  isWiggling,
+  isEating,
+}) => {
+  const isFlipped = orientation === 'left';
+
+  return (
+    <div
+      className={`relative w-28 h-20 transition-transform duration-300 pointer-events-none select-none ${
+        isWiggling ? 'animate-snail-wiggle' : ''
+      }`}
+      style={{
+        transform: `${isFlipped ? 'scaleX(-1)' : 'scaleX(1)'} ${
+          isMoving ? 'scale(1.08, 0.92)' : 'scale(1, 1)'
+        }`,
+        transformOrigin: 'bottom center',
+        transition: 'transform 0.4s cubic-bezier(0.45, 0, 0.55, 1)',
+      }}
+    >
+      <svg
+        viewBox="0 0 120 90"
+        className="w-full h-full overflow-visible drop-shadow-[0_4px_6px_rgba(0,0,0,0.06)]"
+      >
+        {/* Soft under-shadow */}
+        <ellipse
+          cx="60"
+          cy="78"
+          rx="44"
+          ry="9"
+          fill="#4A453E"
+          opacity="0.12"
+        />
+
+        {/* Tail and Main Snail Body (Warm Cream #FAF0E6) */}
+        <path
+          d="M 12 75 C 10 75 20 68 38 68 C 65 68 85 68 96 68 C 104 68 112 60 110 46 C 108 34 94 36 88 52 C 82 56 65 65 30 70 C 18 72 12 75 12 75 Z"
+          fill="#FAF0E6"
+          stroke="#E4D5C5"
+          strokeWidth="1.5"
+          strokeLinejoin="round"
+        />
+
+        {/* Snail Head */}
+        <ellipse
+          cx="100"
+          cy="48"
+          rx="12"
+          ry="15"
+          fill="#FAF0E6"
+          stroke="#E4D5C5"
+          strokeWidth="1.5"
+        />
+
+        {/* Snail Tentacles / Antennae */}
+        {/* Left Antenna */}
+        <path
+          d="M 97 36 C 96 26 91 18 89 15"
+          fill="none"
+          stroke="#FAF0E6"
+          strokeWidth="3.5"
+          strokeLinecap="round"
+        />
+        <circle cx="89" cy="14" r="3.2" fill="#FAF0E6" stroke="#E4D5C5" strokeWidth="1" />
+        <circle cx="89" cy="14" r="1.5" fill="#5C4033" />
+
+        {/* Right Antenna */}
+        <path
+          d="M 103 36 C 105 26 109 18 111 15"
+          fill="none"
+          stroke="#FAF0E6"
+          strokeWidth="3.5"
+          strokeLinecap="round"
+        />
+        <circle cx="111" cy="14" r="3.2" fill="#FAF0E6" stroke="#E4D5C5" strokeWidth="1" />
+        <circle cx="111" cy="14" r="1.5" fill="#5C4033" />
+
+        {/* Cute eye blink or gentle gaze on head */}
+        <circle cx="103" cy="46" r="2" fill="#5C4033" />
+        <circle cx="104" cy="45" r="0.8" fill="#FFFFFF" />
+
+        {/* Snail Rosy Cheek */}
+        <ellipse cx="98" cy="52" rx="3.5" ry="2.2" fill="#E8B4B8" opacity="0.6" />
+
+        {/* Cheerful Gentle Mouth (Smiling or munching) */}
+        {isEating ? (
+          <ellipse cx="106" cy="54" rx="2.5" ry="3.5" fill="#7C4B3B" className="animate-pulse" />
+        ) : (
+          <path
+            d="M 104 53 Q 106 56 108 53"
+            fill="none"
+            stroke="#7C4B3B"
+            strokeWidth="1.5"
+            strokeLinecap="round"
+          />
+        )}
+
+        {/* Snail Shell (Wood Brown #A67B5B) */}
+        <g id="shell" transform="translate(18, 16)">
+          {/* Main shell round body */}
+          <circle
+            cx="34"
+            cy="36"
+            r="30"
+            fill="#A67B5B"
+            stroke="#8B5A3C"
+            strokeWidth="2.5"
+          />
+          {/* Outer spiral groove */}
+          <circle
+            cx="34"
+            cy="36"
+            r="22"
+            fill="none"
+            stroke="#C49A7A"
+            strokeWidth="3"
+            opacity="0.8"
+          />
+          {/* Middle spiral groove */}
+          <circle
+            cx="34"
+            cy="36"
+            r="14"
+            fill="none"
+            stroke="#8B5A3C"
+            strokeWidth="2.5"
+          />
+          {/* Inner spiral center */}
+          <circle
+            cx="34"
+            cy="36"
+            r="6"
+            fill="#C49A7A"
+            opacity="0.9"
+          />
+          {/* Shell specular soft highlight */}
+          <ellipse
+            cx="24"
+            cy="24"
+            rx="9"
+            ry="5"
+            transform="rotate(-30 24 24)"
+            fill="#FFFFFF"
+            opacity="0.25"
+          />
+        </g>
+      </svg>
+    </div>
+  );
+};
