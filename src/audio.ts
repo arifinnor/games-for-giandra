@@ -9,6 +9,15 @@ class CalmMiniAudio {
   private ctx: AudioContext | null = null;
   private isMuted: boolean = false;
 
+  /** Parent-facing mute control (icon toggle in the game corner) */
+  public setMuted(muted: boolean): void {
+    this.isMuted = muted;
+  }
+
+  public getMuted(): boolean {
+    return this.isMuted;
+  }
+
   private initContext() {
     if (!this.ctx && typeof window !== 'undefined') {
       const win = window as WindowWithWebKitAudio;
@@ -134,6 +143,42 @@ class CalmMiniAudio {
 
       osc.start(now);
       osc.stop(now + 0.12);
+    } catch {
+      // Ignore
+    }
+  }
+
+  /**
+   * Soft ascending pentatonic arpeggio (C5, E5, G5, C6) as a gentle
+   * level-completion reward layered after the munch chimes.
+   */
+  public playLevelCompleteChime() {
+    try {
+      this.initContext();
+      if (!this.ctx || this.isMuted) return;
+
+      const ctx = this.ctx;
+      const now = ctx.currentTime;
+      const notes = [523.25, 659.25, 783.99, 1046.5]; // C5, E5, G5, C6
+
+      notes.forEach((freq, i) => {
+        const t = now + i * 0.14;
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(freq, t);
+
+        gain.gain.setValueAtTime(0.0001, t);
+        gain.gain.exponentialRampToValueAtTime(0.1, t + 0.02);
+        gain.gain.exponentialRampToValueAtTime(0.0001, t + 1.1);
+
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+
+        osc.start(t);
+        osc.stop(t + 1.15);
+      });
     } catch {
       // Ignore
     }

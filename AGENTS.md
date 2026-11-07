@@ -30,7 +30,8 @@
     - `Snail.tsx`: Snail actor SVG with antennae, rosy cheeks, animated mouth, and spiral wooden shell.
     - `SteppingStone.tsx`: Flat rounded stones with 80px+ hitboxes, water dew trail, and finish leaf/mushroom.
     - `IdleHelper.tsx`: Gentle pointing finger silhouette guide.
-  - `src/utils/` — Algorithmic utilities (`pathGenerator.ts` for organic bezier/sine curves).
+    - `TrailPaths.tsx`: Dotted pebble trails visualising connections between neighbouring stones.
+  - `src/utils/` — Algorithmic utilities (`pathGenerator.ts` for per-level layout recipes: arcs, valleys, S-weaves, climbs, and dead-end branches).
   - `src/audio.ts` — Web Audio API synthesizer for pentatonic acoustic tones, munch chimes, and soft rustles.
   - `src/types.ts` — Shared interfaces (`TileNode`, `SnailState`, `Point`) and musical constants.
 - `tests/` — Automated test suites (unit tests and component integration tests).

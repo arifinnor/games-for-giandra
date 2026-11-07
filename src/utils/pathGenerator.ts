@@ -43,131 +43,184 @@ export function findShortestPath(
   return [];
 }
 
+/** Trunk silhouette: where the spine of the path wanders. */
+interface LevelShape {
+  startY: number;
+  endY: number;
+  /** Bulge amplitude in % of screen height. */
+  amplitude: number;
+  bulge: 'up' | 'down' | 's';
+  /** Small organic irregularity so stones never sit on a perfect curve. */
+  wiggle: number;
+}
+
+interface BranchPlan {
+  /** Fraction along the trunk where the side branch forks off. */
+  forkAt: number;
+  /** Stones in the branch (its last stone is the dead end). */
+  length: number;
+  /** Whether the branch curves up or down away from the trunk. */
+  dirUp: boolean;
+}
+
+interface LevelRecipe {
+  shape: LevelShape;
+  branches: BranchPlan[];
+}
+
+// Deterministic per-level recipes: every level has its own recognizable
+// silhouette (arc, valley, double weave, climb, descent), so the map never
+// repeats while difficulty still grows calmly from 6 stones upward.
+const LEVEL_RECIPES: LevelRecipe[] = [
+  // L1: gentle hill
+  { shape: { startY: 56, endY: 56, amplitude: 10, bulge: 'up', wiggle: 3 }, branches: [] },
+  // L2: soft dip with a lower dead end
+  { shape: { startY: 54, endY: 54, amplitude: 12, bulge: 'down', wiggle: 2 }, branches: [{ forkAt: 1 / 3, length: 1, dirUp: false }] },
+  // L3: rising diagonal crowned with a hill, flower branch above
+  { shape: { startY: 40, endY: 64, amplitude: 9, bulge: 'up', wiggle: 3 }, branches: [{ forkAt: 1 / 3, length: 1, dirUp: true }] },
+  // L4: climbing valley
+  { shape: { startY: 36, endY: 66, amplitude: 7, bulge: 'down', wiggle: 4 }, branches: [{ forkAt: 1 / 2, length: 1, dirUp: true }] },
+  // L5: sweeping descent, branch below
+  { shape: { startY: 62, endY: 40, amplitude: 10, bulge: 'up', wiggle: 3 }, branches: [{ forkAt: 1 / 3, length: 1, dirUp: false }] },
+  // L6: double weave with a two-stone exploratory branch
+  { shape: { startY: 50, endY: 50, amplitude: 13, bulge: 's', wiggle: 2 }, branches: [{ forkAt: 1 / 3, length: 2, dirUp: true }] },
+  // L7: wide valley, playful branches on both sides
+  { shape: { startY: 42, endY: 42, amplitude: 12, bulge: 'down', wiggle: 3 }, branches: [{ forkAt: 1 / 2, length: 1, dirUp: true }, { forkAt: 2 / 3, length: 1, dirUp: false }] },
+  // L8: strong climb hugging the top
+  { shape: { startY: 58, endY: 34, amplitude: 9, bulge: 'up', wiggle: 3 }, branches: [{ forkAt: 1 / 3, length: 2, dirUp: false }, { forkAt: 2 / 3, length: 1, dirUp: true }] },
+  // L9: S-slide down the screen
+  { shape: { startY: 34, endY: 62, amplitude: 10, bulge: 's', wiggle: 3 }, branches: [{ forkAt: 1 / 3, length: 1, dirUp: true }, { forkAt: 2 / 3, length: 2, dirUp: false }] },
+  // L10: grand double weave with two exploratory branches
+  { shape: { startY: 46, endY: 46, amplitude: 14, bulge: 's', wiggle: 3 }, branches: [{ forkAt: 1 / 4, length: 2, dirUp: true }, { forkAt: 2 / 3, length: 2, dirUp: false }] },
+];
+
+const BOUNDS = { minX: 12, maxX: 88, minY: 18, maxY: 80 };
+
+function clampPosition(p: Point): Point {
+  return {
+    x: Math.round(Math.max(BOUNDS.minX, Math.min(BOUNDS.maxX, p.x)) * 10) / 10,
+    y: Math.round(Math.max(BOUNDS.minY, Math.min(BOUNDS.maxY, p.y)) * 10) / 10,
+  };
+}
+
+/** Push a branch stone away from trunk stones it would overlap with. */
+function nudgeClear(p: Point, tiles: TileNode[], dirSign: number): Point {
+  const MIN_BRANCH_CLEARANCE = 8.5;
+  let pos = p;
+  let attempts = 0;
+  while (
+    attempts < 2 &&
+    tiles.some((t) => distanceBetween(t.position, pos) < MIN_BRANCH_CLEARANCE)
+  ) {
+    pos = clampPosition({ x: pos.x, y: pos.y + dirSign * 5 });
+    attempts += 1;
+  }
+  return pos;
+}
+
 /**
  * Generate a stepping stone path network for a given level (1 to 10).
- * - Higher levels have longer paths (e.g. 6 tiles at level 1 up to 15+ tiles at level 10).
- * - Levels >= 2 introduce dead-end intersection branches where toddlers can explore, hit a calm dead-end, and turn back.
+ * - Each level follows its own recipe (arc, valley, weave, climb) so maps stay fresh.
+ * - Higher levels have longer paths (6 stones at level 1 up to 15+ at level 10).
+ * - Levels >= 2 introduce dead-end intersection branches where toddlers can
+ *   explore, hit a calm dead-end, and turn back.
  */
 export function generateLevelPath(
   levelIndex: number = 0,
   reversed: boolean = false
 ): TileNode[] {
   // Normalize level: 0-indexed internally (0 to 9, corresponding to levels 1 to 10)
-  const clampedLevel = Math.max(0, Math.min(9, levelIndex));
+  const clampedLevel = Math.max(0, Math.min(LEVEL_RECIPES.length - 1, levelIndex));
+  const recipe = LEVEL_RECIPES[clampedLevel];
 
-  // Main trunk length grows with level: 6 stones at level 1 up to 13 stones at level 10
+  // Main trunk length grows with level: 6 stones at level 1 up to 15 at level 10
   const mainCount = 6 + clampedLevel;
   const tiles: TileNode[] = [];
 
   const startX = reversed ? 86 : 14;
   const endX = reversed ? 14 : 86;
-  const baseY = 54;
+  const dirX = reversed ? -1 : 1;
 
-  // 1. Build main trunk stones
+  const trunkY = (t: number): number => {
+    const base = recipe.shape.startY + (recipe.shape.endY - recipe.shape.startY) * t;
+    const bulge =
+      recipe.shape.bulge === 'up'
+        ? -Math.sin(t * Math.PI) * recipe.shape.amplitude
+        : recipe.shape.bulge === 'down'
+          ? Math.sin(t * Math.PI) * recipe.shape.amplitude
+          : -Math.sin(t * Math.PI * 2) * recipe.shape.amplitude;
+    return base + bulge + Math.cos(t * Math.PI * 2) * recipe.shape.wiggle;
+  };
+
+  // 1. Main trunk stones along the recipe silhouette
   for (let i = 0; i < mainCount; i++) {
     const t = i / (mainCount - 1);
-    const x = startX + (endX - startX) * t;
-    const wave = Math.sin(t * Math.PI) * 12 * (reversed ? -1 : 1);
-    const microVariation = Math.cos(t * Math.PI * 2) * 3;
-    const y = baseY - wave + microVariation;
-
-    const neighbors: number[] = [];
-    if (i > 0) neighbors.push(i - 1);
-    if (i < mainCount - 1) neighbors.push(i + 1);
-
     tiles.push({
       id: i,
-      position: {
-        x: Math.round(x * 10) / 10,
-        y: Math.round(y * 10) / 10,
-      },
+      position: clampPosition({
+        x: startX + (endX - startX) * t,
+        y: trunkY(t),
+      }),
       hitboxRadius: 44,
-      neighbors,
+      neighbors: [
+        ...(i > 0 ? [i - 1] : []),
+        ...(i < mainCount - 1 ? [i + 1] : []),
+      ],
       isFinish: i === mainCount - 1,
       hasDew: false,
     });
   }
 
-  // 2. Introduce Dead End intersection branch on levels >= 1 (Level 2+)
-  if (clampedLevel >= 1) {
-    // Pick an intersection fork point on the main trunk (e.g. stone 2, 3, or middle)
-    const forkIndex = Math.min(mainCount - 3, Math.max(2, Math.floor(mainCount / 3)));
-    const forkTile = tiles[forkIndex];
+  // 2. Dead-end branches: short organic diagonals away from the trunk
+  for (const branch of recipe.branches) {
+    const forkIndex = Math.min(
+      mainCount - 2,
+      Math.max(1, Math.round(branch.forkAt * (mainCount - 1)))
+    );
+    const fork = tiles[forkIndex];
+    // Branch toward whichever side of the screen has room, so long branches
+    // never clamp against a screen edge and pile stones on top of each other.
+    const roomUp = fork.position.y - BOUNDS.minY;
+    const roomDown = BOUNDS.maxY - fork.position.y;
+    const needed = branch.length === 1 ? 17 : 31;
+    let dirSign = branch.dirUp ? -1 : 1;
+    if (dirSign === -1 && roomUp < needed) dirSign = 1;
+    else if (dirSign === 1 && roomDown < needed) dirSign = -1;
 
-    // Branch length: 1 to 2 stones ending in a dead end (puddle or blooming pebble)
-    const branchLength = clampedLevel >= 5 ? 2 : 1;
-    let parentId = forkTile.id;
+    let parentId = fork.id;
+    let cursor = { ...fork.position };
 
-    for (let b = 1; b <= branchLength; b++) {
-      const branchId = mainCount + (b - 1);
-      const isDeadEnd = b === branchLength;
+    for (let b = 1; b <= branch.length; b++) {
+      const id = tiles.length;
+      // Each step drifts forward slightly while curving away vertically,
+      // easing inward on the second stone for a hand-drawn feel.
+      cursor = {
+        x: cursor.x + dirX * (6 - b),
+        y: cursor.y + dirSign * (15 - b),
+      };
+      const position = nudgeClear(clampPosition(cursor), tiles, dirSign);
+      cursor = { ...position };
 
-      // Position branch curving upwards or downwards away from main trunk
-      const branchDirectionY = (forkIndex % 2 === 0) ? -1 : 1;
-      const branchX = forkTile.position.x + (reversed ? -1 : 1) * (b * 6);
-      const branchY = forkTile.position.y + branchDirectionY * (b * 16 + 6);
-
-      const branchTile: TileNode = {
-        id: branchId,
-        position: {
-          x: Math.max(10, Math.min(90, Math.round(branchX * 10) / 10)),
-          y: Math.max(18, Math.min(82, Math.round(branchY * 10) / 10)),
-        },
+      tiles.push({
+        id,
+        position,
         hitboxRadius: 44,
         neighbors: [parentId],
-        isDeadEnd,
+        isDeadEnd: b === branch.length,
         hasDew: false,
-      };
+      });
 
-      // Connect parent to this branch stone
-      const parentNode = tiles.find((t) => t.id === parentId);
-      if (parentNode && !parentNode.neighbors.includes(branchId)) {
-        parentNode.neighbors.push(branchId);
+      const parent = tiles.find((t) => t.id === parentId);
+      if (parent && !parent.neighbors.includes(id)) {
+        parent.neighbors.push(id);
       }
-
-      tiles.push(branchTile);
-      parentId = branchId;
+      parentId = id;
     }
-  }
-
-  // On high levels (Level 7+), optionally add a second playful dead-end branch
-  if (clampedLevel >= 6) {
-    const forkIndex2 = Math.min(mainCount - 2, Math.max(3, Math.floor((mainCount * 2) / 3)));
-    const forkTile2 = tiles[forkIndex2];
-    const secondBranchId = tiles.length;
-
-    const branchDirectionY = (forkIndex2 % 2 === 0) ? 1 : -1;
-    const branchX = forkTile2.position.x + (reversed ? -1 : 1) * 7;
-    const branchY = forkTile2.position.y + branchDirectionY * 18;
-
-    const secondBranchTile: TileNode = {
-      id: secondBranchId,
-      position: {
-        x: Math.max(10, Math.min(90, Math.round(branchX * 10) / 10)),
-        y: Math.max(18, Math.min(82, Math.round(branchY * 10) / 10)),
-      },
-      hitboxRadius: 44,
-      neighbors: [forkTile2.id],
-      isDeadEnd: true,
-      hasDew: false,
-    };
-
-    forkTile2.neighbors.push(secondBranchId);
-    tiles.push(secondBranchTile);
   }
 
   return tiles;
 }
 
-/**
- * Backward compatibility alias for generateCurvedPath
- */
-export function generateCurvedPath(
-  tileCount: number = 7,
-  reversed: boolean = false
-): TileNode[] {
-  return generateLevelPath(Math.max(0, tileCount - 6), reversed);
-}
 
 /**
  * Calculate distance between two points

@@ -7,10 +7,13 @@ describe('SnailPathGame Component', () => {
     vi.useFakeTimers();
   });
 
-  it('renders stepping stones and snail actor', () => {
+  it('renders stepping stones, connecting trails, and snail actor', () => {
     render(<SnailPathGame />);
     expect(screen.getByTestId('tile-0')).toBeDefined();
     expect(screen.getByTestId('snail-actor')).toBeDefined();
+    // Pebble trails connect the stone network
+    const trails = screen.getByTestId('trail-paths').querySelectorAll('path');
+    expect(trails.length).toBeGreaterThan(0);
   });
 
   it('tolerates single step tap and advances snail after 800ms', () => {

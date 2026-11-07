@@ -14,6 +14,7 @@ interface SteppingStoneProps {
 export const SteppingStone: React.FC<SteppingStoneProps> = ({
   tile,
   isCurrent,
+  isTarget,
   isFinish,
   isDeadEnd,
   onPointerDown,
@@ -43,6 +44,10 @@ export const SteppingStone: React.FC<SteppingStoneProps> = ({
     >
       {/* Visual Stone Body */}
       <div className="relative w-20 h-16 flex items-center justify-center transition-transform duration-300">
+        {/* Guide ring: soft pulsing halo on stones queued as destinations */}
+        {isTarget && (
+          <div className="absolute -inset-1 rounded-[50%] border-2 border-[#A67B5B]/60 animate-target-pulse pointer-events-none" />
+        )}
         <svg
           viewBox="0 0 100 80"
           className="w-full h-full overflow-visible drop-shadow-[0_6px_8px_rgba(0,0,0,0.06)]"
@@ -83,21 +88,22 @@ export const SteppingStone: React.FC<SteppingStoneProps> = ({
             opacity="0.4"
           />
 
-          {/* Dew Drop / Trail Effect: Shiny clear water sheen */}
-          {tile.hasDew && (
-            <g className="transition-opacity duration-1000 ease-out">
-              <ellipse
-                cx="50"
-                cy="38"
-                rx="30"
-                ry="18"
-                fill="url(#dewGradient)"
-                opacity="0.75"
-              />
-              <circle cx="44" cy="34" r="3" fill="#FFFFFF" opacity="0.8" />
-              <circle cx="56" cy="40" r="1.8" fill="#FFFFFF" opacity="0.6" />
-            </g>
-          )}
+        {/* Dew Drop / Trail Effect: shiny sheen that fades away over ~12s.
+            Keyed by dewTimestamp so re-crossing a stone restarts the dew. */}
+        {tile.hasDew && (
+          <g key={tile.dewTimestamp} className="animate-dew-fade">
+            <ellipse
+              cx="50"
+              cy="38"
+              rx="30"
+              ry="18"
+              fill="url(#dewGradient)"
+              opacity="0.75"
+            />
+            <circle cx="44" cy="34" r="3" fill="#FFFFFF" opacity="0.8" />
+            <circle cx="56" cy="40" r="1.8" fill="#FFFFFF" opacity="0.6" />
+          </g>
+        )}
 
           {/* Dew Gradient Definition */}
           <defs>
@@ -111,7 +117,7 @@ export const SteppingStone: React.FC<SteppingStoneProps> = ({
 
         {/* Dead End Decoration: Gentle cute pebble puddle with a soft wildflower */}
         {isDeadEnd && !isFinish && (
-          <div className="absolute -top-4 flex items-center justify-center pointer-events-none opacity-85">
+          <div className="absolute -top-4 flex items-center justify-center pointer-events-none opacity-85 animate-flower-sway">
             <svg viewBox="0 0 40 40" className="w-8 h-8 overflow-visible">
               {/* Soft purple petal flower */}
               <circle cx="20" cy="14" r="3.5" fill="#C9A0DC" />
@@ -125,7 +131,7 @@ export const SteppingStone: React.FC<SteppingStoneProps> = ({
 
         {/* Finish Tile Marker: Juicy Green Leaves & Friendly Mushroom */}
         {isFinish && (
-          <div className="absolute -top-6 flex items-center justify-center pointer-events-none">
+          <div className="absolute -top-6 flex items-center justify-center pointer-events-none animate-finish-sway">
             <svg viewBox="0 0 70 70" className="w-14 h-14 overflow-visible">
               {/* Fresh Green Leaf 1 */}
               <path

@@ -58,6 +58,55 @@ describe('Level Path Generator & Breadth-First-Search Pathfinding', () => {
     }
   });
 
+  it('keeps every stone inside safe screen bounds across levels', () => {
+    for (let lvl = 0; lvl < 10; lvl++) {
+      for (const reversed of [false, true]) {
+        generateLevelPath(lvl, reversed).forEach((t) => {
+          expect(t.position.x).toBeGreaterThanOrEqual(10);
+          expect(t.position.x).toBeLessThanOrEqual(90);
+          expect(t.position.y).toBeGreaterThanOrEqual(16);
+          expect(t.position.y).toBeLessThanOrEqual(84);
+        });
+      }
+    }
+  });
+
+  it('keeps all neighbor links bidirectional', () => {
+    for (let lvl = 0; lvl < 10; lvl++) {
+      const tiles = generateLevelPath(lvl, false);
+      const tileMap = new Map(tiles.map((t) => [t.id, t]));
+      tiles.forEach((t) => {
+        t.neighbors.forEach((nId) => {
+          expect(tileMap.get(nId)?.neighbors).toContain(t.id);
+        });
+      });
+    }
+  });
+
+  it('connects every stone back to the start (no unreachable islands)', () => {
+    for (let lvl = 0; lvl < 10; lvl++) {
+      const tiles = generateLevelPath(lvl, false);
+      tiles.forEach((t) => {
+        if (t.id === 0) return;
+        expect(findShortestPath(tiles, 0, t.id).length).toBeGreaterThan(0);
+      });
+    }
+  });
+
+  it('spaces every pair of stones far enough apart for distinct tapping', () => {
+    for (let lvl = 0; lvl < 10; lvl++) {
+      for (const reversed of [false, true]) {
+        const tiles = generateLevelPath(lvl, reversed);
+        for (let i = 0; i < tiles.length; i++) {
+          for (let j = i + 1; j < tiles.length; j++) {
+            const d = distanceBetween(tiles[i].position, tiles[j].position);
+            expect(d).toBeGreaterThanOrEqual(4.5);
+          }
+        }
+      }
+    }
+  });
+
   it('calculates Euclidean distance properly', () => {
     const dist = distanceBetween({ x: 0, y: 0 }, { x: 3, y: 4 });
     expect(dist).toBe(5);

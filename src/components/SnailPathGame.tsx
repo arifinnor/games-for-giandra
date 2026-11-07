@@ -4,11 +4,31 @@ import { generateLevelPath, findShortestPath } from '../utils/pathGenerator';
 import { calmAudio } from '../audio';
 import { Snail } from './Snail';
 import { SteppingStone } from './SteppingStone';
+import { TrailPaths } from './TrailPaths';
 import { IdleHelper } from './IdleHelper';
 
 const STEP_DURATION_MS = 800;
 const IDLE_TIMEOUT_MS = 7000;
 const MAX_LEVELS = 10;
+
+interface CelebrationPetal {
+  dx: string;
+  dy: string;
+  size: string;
+  color: string;
+  delay: string;
+}
+
+// Muted-palette petals drifting upward during the level-complete munch
+const CELEBRATION_PETALS: CelebrationPetal[] = [
+  { dx: '-40px', dy: '4px', size: '9px', color: '#C9A0DC', delay: '0s' },
+  { dx: '-18px', dy: '10px', size: '11px', color: '#9BC53D', delay: '0.22s' },
+  { dx: '2px', dy: '2px', size: '8px', color: '#FFE17D', delay: '0.44s' },
+  { dx: '20px', dy: '12px', size: '10px', color: '#A2D2E2', delay: '0.66s' },
+  { dx: '40px', dy: '6px', size: '9px', color: '#E8B4B8', delay: '0.88s' },
+  { dx: '-30px', dy: '16px', size: '7px', color: '#FFE17D', delay: '1.1s' },
+  { dx: '30px', dy: '18px', size: '8px', color: '#C9A0DC', delay: '1.32s' },
+];
 
 export const SnailPathGame: React.FC = () => {
   const [level, setLevel] = useState<number>(0);
@@ -30,6 +50,7 @@ export const SnailPathGame: React.FC = () => {
   // State for smooth crossfade transitions between levels
   const [isFadingOut, setIsFadingOut] = useState<boolean>(false);
   const [showIdleHelper, setShowIdleHelper] = useState<boolean>(false);
+  const [isMuted, setIsMuted] = useState<boolean>(false);
 
   // Dragging state tracking for continuous pointermove
   const isPointerDownRef = useRef<boolean>(false);
@@ -158,6 +179,15 @@ export const SnailPathGame: React.FC = () => {
     }
   };
 
+
+  const handleMuteToggle = (e: React.PointerEvent) => {
+    e.preventDefault();
+    e.stopPropagation();
+    const next = !calmAudio.getMuted();
+    calmAudio.setMuted(next);
+    setIsMuted(next);
+  };
+
   const handlePointerUp = () => {
     isPointerDownRef.current = false;
   };
@@ -273,6 +303,8 @@ export const SnailPathGame: React.FC = () => {
       // Check if finished destination reached
       if (nextTileObj.isFinish) {
         calmAudio.playMunchSound();
+        // Soft ascending pentatonic reward shortly after arrival
+        window.setTimeout(() => calmAudio.playLevelCompleteChime(), 700);
         updateSnailState((prev) => ({
           ...prev,
           currentTileIndex: nextTileIndex,
@@ -347,16 +379,48 @@ export const SnailPathGame: React.FC = () => {
         {Array.from({ length: MAX_LEVELS }).map((_, idx) => (
           <div
             key={idx}
-            className={`w-2 h-2 rounded-full transition-all duration-500 ${
-              idx === level ? 'bg-[#A67B5B] scale-125' : 'bg-[#D1CFC7]'
+            className={`w-2 h-2 rounded-full transition-colors duration-500 ${
+              idx === level ? 'bg-[#A67B5B] animate-dot-breath' : 'bg-[#D1CFC7]'
             }`}
           />
         ))}
       </div>
 
-      {/* Subtle organic cloud / sunlight patches */}
-      <div className="absolute top-8 left-12 w-64 h-32 rounded-full bg-white/30 blur-2xl pointer-events-none" />
-      <div className="absolute top-16 right-20 w-80 h-40 rounded-full bg-[#E8ECE6]/50 blur-3xl pointer-events-none" />
+      {/* Parent sound toggle (zero-text icon control) */}
+      <button
+        type="button"
+        data-testid="mute-toggle"
+        aria-label={isMuted ? 'Nyalakan suara' : 'Matikan suara'}
+        className="absolute top-3 right-4 w-11 h-11 flex items-center justify-center rounded-full text-[#A67B5B] opacity-40 hover:opacity-80 transition-opacity duration-300 touch-none"
+        style={{ WebkitTapHighlightColor: 'transparent' }}
+        onPointerDown={handleMuteToggle}
+      >
+        <svg viewBox="0 0 24 24" className="w-6 h-6" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+          {/* Speaker body */}
+          <path d="M11 5 L6 9 H3 v6 h3 l5 4 Z" fill="currentColor" stroke="none" opacity="0.9" />
+          {isMuted ? (
+            <>
+              {/* Muted: soft slash */}
+              <path d="M16 9 L21 15" />
+              <path d="M21 9 L16 15" />
+            </>
+          ) : (
+            <>
+              {/* Sound on: gentle waves */}
+              <path d="M15.5 8.5 a5 5 0 0 1 0 7" />
+              <path d="M18 6 a8.5 8.5 0 0 1 0 12" />
+            </>
+          )}
+        </svg>
+      </button>
+
+
+      {/* Subtle organic cloud / sunlight patches (very slow ambient drift) */}
+      <div className="absolute top-8 left-12 w-64 h-32 rounded-full bg-white/30 blur-2xl pointer-events-none animate-cloud-drift-a" />
+      <div className="absolute top-16 right-20 w-80 h-40 rounded-full bg-[#E8ECE6]/50 blur-3xl pointer-events-none animate-cloud-drift-b" />
+
+      {/* Gentle pebble trails connecting the stone network */}
+      <TrailPaths tiles={tiles} />
 
       {/* Decorative Garden Plants / Moss in foreground and background (Low stimulation) */}
       <div className="absolute bottom-6 left-8 pointer-events-none opacity-40">
@@ -402,13 +466,47 @@ export const SnailPathGame: React.FC = () => {
           transition: `left ${STEP_DURATION_MS}ms cubic-bezier(0.45, 0, 0.55, 1), top ${STEP_DURATION_MS}ms cubic-bezier(0.45, 0, 0.55, 1)`,
         }}
       >
-        <Snail
-          orientation={snailState.orientation}
-          isMoving={snailState.isMoving}
-          isWiggling={snailState.isWiggling}
-          isEating={snailState.isEating}
-        />
+        <div
+          key={`hop-${level}-${snailState.targetTileIndex}`}
+          className="animate-snail-hop"
+        >
+          <Snail
+            orientation={snailState.orientation}
+            isMoving={snailState.isMoving}
+            isWiggling={snailState.isWiggling}
+            isEating={snailState.isEating}
+          />
+        </div>
       </div>
+
+      {/* Celebration petals drifting up while the snail enjoys its snack */}
+      {snailState.isEating && (
+        <div
+          data-testid="level-celebration"
+          className="absolute pointer-events-none z-40 -translate-x-1/2 -translate-y-1/2"
+          style={{
+            left: `${visualTile.position.x}%`,
+            top: `${visualTile.position.y}%`,
+          }}
+        >
+          {CELEBRATION_PETALS.map((petal, idx) => (
+            <div
+              key={idx}
+              className="absolute animate-petal-float"
+              style={{
+                left: petal.dx,
+                top: petal.dy,
+                width: petal.size,
+                height: petal.size,
+                background: petal.color,
+                borderRadius: '50% 50% 50% 0',
+                opacity: 0,
+                animationDelay: petal.delay,
+              }}
+            />
+          ))}
+        </div>
+      )}
 
       {/* Idle helper silhouette if toddler hasn't touched the screen after 7 seconds */}
       <IdleHelper position={targetIdleTile.position} visible={showIdleHelper} />

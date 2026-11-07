@@ -63,3 +63,143 @@ html, body, #root {
 .animate-hand-prompt {
   animation: handPrompt 2.2s infinite ease-in-out;
 }
+
+/* Continuous crawl cycle: natural squash & stretch while moving */
+@keyframes snailCrawl {
+  0%, 100% { transform: scale(1, 1); }
+  30% { transform: scale(1.06, 0.94); }
+  60% { transform: scale(0.96, 1.05); }
+}
+.animate-snail-crawl {
+  animation: snailCrawl 0.8s ease-in-out infinite;
+}
+
+/* Gentle single hop arc per step (restarted via React key per target stone) */
+@keyframes snailHop {
+  0% { transform: translateY(0); }
+  40% { transform: translateY(-8%); }
+  100% { transform: translateY(0); }
+}
+.animate-snail-hop {
+  animation: snailHop 0.8s cubic-bezier(0.45, 0, 0.55, 1);
+}
+
+/* Happy little bob while munching the finish leaf */
+@keyframes snailMunch {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-4%); }
+}
+.animate-snail-munch {
+  animation: snailMunch 0.55s ease-in-out infinite;
+}
+
+/* Occasional soft eye blink */
+@keyframes eyeBlink {
+  0%, 91%, 100% { transform: scaleY(1); }
+  94%, 96% { transform: scaleY(0.08); }
+}
+.animate-snail-blink {
+  animation: eyeBlink 4.6s ease-in-out infinite;
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+/* Antennae bob while crawling */
+@keyframes antennaSway {
+  0%, 100% { transform: rotate(-4deg); }
+  50% { transform: rotate(4deg); }
+}
+.animate-antenna-sway {
+  animation: antennaSway 0.9s ease-in-out infinite;
+  transform-box: fill-box;
+  transform-origin: 50% 100%;
+}
+
+/* Dew trail: appears, shimmers softly, fades away over 12s */
+@keyframes dewFade {
+  0% { opacity: 0; }
+  5% { opacity: 0.75; }
+  70% { opacity: 0.6; }
+  100% { opacity: 0; }
+}
+.animate-dew-fade {
+  animation: dewFade 12s ease-out forwards;
+}
+
+/* Pulsing guide ring on stones queued as destinations */
+@keyframes targetPulse {
+  0%, 100% { transform: scale(1); opacity: 0.3; }
+  50% { transform: scale(1.14); opacity: 0.65; }
+}
+.animate-target-pulse {
+  animation: targetPulse 1.6s ease-in-out infinite;
+}
+
+/* Finish leaf marker swaying in a soft breeze */
+@keyframes finishSway {
+  0%, 100% { transform: rotate(-3deg); }
+  50% { transform: rotate(3deg); }
+}
+.animate-finish-sway {
+  animation: finishSway 4s ease-in-out infinite;
+  transform-origin: 50% 90%;
+}
+
+/* Dead-end wildflower gently nodding */
+@keyframes flowerSway {
+  0%, 100% { transform: rotate(-5deg); }
+  50% { transform: rotate(5deg); }
+}
+.animate-flower-sway {
+  animation: flowerSway 5s ease-in-out infinite;
+  transform-origin: 50% 100%;
+}
+
+/* Very slow ambient cloud drift */
+@keyframes cloudDriftA {
+  from { transform: translateX(-3vw); }
+  to { transform: translateX(3vw); }
+}
+.animate-cloud-drift-a {
+  animation: cloudDriftA 46s ease-in-out infinite alternate;
+}
+@keyframes cloudDriftB {
+  from { transform: translateX(2.5vw); }
+  to { transform: translateX(-2.5vw); }
+}
+.animate-cloud-drift-b {
+  animation: cloudDriftB 58s ease-in-out infinite alternate;
+}
+
+/* Active level progress dot breathing */
+@keyframes dotBreath {
+  0%, 100% { transform: scale(1.25); opacity: 1; }
+  50% { transform: scale(1.5); opacity: 0.7; }
+}
+.animate-dot-breath {
+  animation: dotBreath 2.4s ease-in-out infinite;
+}
+
+/* Celebration petals floating up on level completion */
+@keyframes petalFloat {
+  0% { transform: translateY(6px) scale(0.5) rotate(0deg); opacity: 0; }
+  25% { opacity: 0.85; }
+  100% { transform: translateY(-70px) scale(1) rotate(50deg); opacity: 0; }
+}
+.animate-petal-float {
+  animation: petalFloat 1.9s ease-out infinite;
+}
+
+/* Respect reduced motion: calm the ambient loops, keep direct feedback */
+@media (prefers-reduced-motion: reduce) {
+  .animate-cloud-drift-a,
+  .animate-cloud-drift-b,
+  .animate-finish-sway,
+  .animate-flower-sway,
+  .animate-dot-breath,
+  .animate-target-pulse,
+  .animate-snail-blink,
+  .animate-antenna-sway {
+    animation: none;
+  }
+}

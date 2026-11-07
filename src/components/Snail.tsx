@@ -17,17 +17,27 @@ export const Snail: React.FC<SnailProps> = ({
 
   return (
     <div
-      className={`relative w-28 h-20 transition-transform duration-300 pointer-events-none select-none ${
-        isWiggling ? 'animate-snail-wiggle' : ''
-      }`}
+      className="relative w-28 h-20 pointer-events-none select-none"
       style={{
-        transform: `${isFlipped ? 'scaleX(-1)' : 'scaleX(1)'} ${
-          isMoving ? 'scale(1.08, 0.92)' : 'scale(1, 1)'
-        }`,
-        transformOrigin: 'bottom center',
-        transition: 'transform 0.4s cubic-bezier(0.45, 0, 0.55, 1)',
+        // Orientation flip lives on its own layer: the CSS animations on the
+        // inner layer must never override the mirrored transform.
+        transform: isFlipped ? 'scaleX(-1)' : 'scaleX(1)',
+        transformOrigin: 'center center',
+        transition: 'transform 0.3s cubic-bezier(0.45, 0, 0.55, 1)',
       }}
     >
+      <div
+        className={`w-full h-full ${
+          isWiggling
+            ? 'animate-snail-wiggle'
+            : isEating
+              ? 'animate-snail-munch'
+              : isMoving
+                ? 'animate-snail-crawl'
+                : ''
+        }`}
+        style={{ transformOrigin: 'bottom center' }}
+      >
       <svg
         viewBox="0 0 120 90"
         className="w-full h-full overflow-visible drop-shadow-[0_4px_6px_rgba(0,0,0,0.06)]"
@@ -62,32 +72,37 @@ export const Snail: React.FC<SnailProps> = ({
           strokeWidth="1.5"
         />
 
-        {/* Snail Tentacles / Antennae */}
-        {/* Left Antenna */}
-        <path
-          d="M 97 36 C 96 26 91 18 89 15"
-          fill="none"
-          stroke="#FAF0E6"
-          strokeWidth="3.5"
-          strokeLinecap="round"
-        />
-        <circle cx="89" cy="14" r="3.2" fill="#FAF0E6" stroke="#E4D5C5" strokeWidth="1" />
-        <circle cx="89" cy="14" r="1.5" fill="#5C4033" />
+        {/* Snail Tentacles / Antennae (bob gently while crawling) */}
+        <g className={isMoving ? 'animate-antenna-sway' : undefined}>
+          {/* Left Antenna */}
+          <path
+            d="M 97 36 C 96 26 91 18 89 15"
+            fill="none"
+            stroke="#FAF0E6"
+            strokeWidth="3.5"
+            strokeLinecap="round"
+          />
+          <circle cx="89" cy="14" r="3.2" fill="#FAF0E6" stroke="#E4D5C5" strokeWidth="1" />
+          <circle cx="89" cy="14" r="1.5" fill="#5C4033" />
 
-        {/* Right Antenna */}
-        <path
-          d="M 103 36 C 105 26 109 18 111 15"
-          fill="none"
-          stroke="#FAF0E6"
-          strokeWidth="3.5"
-          strokeLinecap="round"
-        />
-        <circle cx="111" cy="14" r="3.2" fill="#FAF0E6" stroke="#E4D5C5" strokeWidth="1" />
-        <circle cx="111" cy="14" r="1.5" fill="#5C4033" />
+          {/* Right Antenna */}
+          <path
+            d="M 103 36 C 105 26 109 18 111 15"
+            fill="none"
+            stroke="#FAF0E6"
+            strokeWidth="3.5"
+            strokeLinecap="round"
+          />
+          <circle cx="111" cy="14" r="3.2" fill="#FAF0E6" stroke="#E4D5C5" strokeWidth="1" />
+          <circle cx="111" cy="14" r="1.5" fill="#5C4033" />
+        </g>
 
-        {/* Cute eye blink or gentle gaze on head */}
-        <circle cx="103" cy="46" r="2" fill="#5C4033" />
-        <circle cx="104" cy="45" r="0.8" fill="#FFFFFF" />
+
+        {/* Cute eye with occasional soft blink */}
+        <g className="animate-snail-blink">
+          <circle cx="103" cy="46" r="2" fill="#5C4033" />
+          <circle cx="104" cy="45" r="0.8" fill="#FFFFFF" />
+        </g>
 
         {/* Snail Rosy Cheek */}
         <ellipse cx="98" cy="52" rx="3.5" ry="2.2" fill="#E8B4B8" opacity="0.6" />
@@ -155,6 +170,7 @@ export const Snail: React.FC<SnailProps> = ({
           />
         </g>
       </svg>
+      </div>
     </div>
   );
 };
