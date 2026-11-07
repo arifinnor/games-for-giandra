@@ -9,6 +9,24 @@ class CalmMiniAudio {
   private ctx: AudioContext | null = null;
   private isMuted: boolean = false;
 
+  constructor() {
+    if (typeof window !== 'undefined') {
+      const unlockHandler = () => {
+        this.unlock();
+      };
+      window.addEventListener('pointerdown', unlockHandler, { capture: true, passive: true });
+      window.addEventListener('touchstart', unlockHandler, { capture: true, passive: true });
+      window.addEventListener('touchend', unlockHandler, { capture: true, passive: true });
+      window.addEventListener('click', unlockHandler, { capture: true, passive: true });
+      window.addEventListener('keydown', unlockHandler, { capture: true, passive: true });
+      document.addEventListener('visibilitychange', () => {
+        if (document.visibilityState === 'visible') {
+          this.unlock();
+        }
+      });
+    }
+  }
+
   /** Parent-facing mute control (icon toggle in the game corner) */
   public setMuted(muted: boolean): void {
     this.isMuted = muted;
@@ -16,6 +34,25 @@ class CalmMiniAudio {
 
   public getMuted(): boolean {
     return this.isMuted;
+  }
+
+  public unlock(): void {
+    try {
+      this.initContext();
+      if (this.ctx) {
+        if (this.ctx.state === 'suspended') {
+          void this.ctx.resume();
+        }
+        // Force CoreAudio / WebKit hardware output activation with a 1-sample buffer
+        const buffer = this.ctx.createBuffer(1, 1, 22050);
+        const source = this.ctx.createBufferSource();
+        source.buffer = buffer;
+        source.connect(this.ctx.destination);
+        source.start(0);
+      }
+    } catch {
+      // Ignore
+    }
   }
 
   private initContext() {
@@ -40,44 +77,51 @@ class CalmMiniAudio {
       this.initContext();
       if (!this.ctx || this.isMuted) return;
 
-      const now = this.ctx.currentTime;
-      const freq = PENTATONIC_FREQUENCIES[tileIndex % PENTATONIC_FREQUENCIES.length];
+      const play = () => {
+        const ctx = this.ctx;
+        if (!ctx || this.isMuted) return;
 
-      // Primary tone (warm fundamental - sine wave)
-      const osc1 = this.ctx.createOscillator();
-      const gain1 = this.ctx.createGain();
+        const now = Math.max(ctx.currentTime + 0.01, 0.02);
+        const safeIndex = Math.abs(tileIndex);
+        const freq = PENTATONIC_FREQUENCIES[safeIndex % PENTATONIC_FREQUENCIES.length] || 261.63;
 
-      osc1.type = 'sine';
-      osc1.frequency.setValueAtTime(freq, now);
+        // Primary warm wooden fundamental (sine wave)
+        const osc1 = ctx.createOscillator();
+        const gain1 = ctx.createGain();
+        osc1.type = 'sine';
+        osc1.frequency.setValueAtTime(freq, now);
 
-      // Soft attack: 15ms ramp up
-      gain1.gain.setValueAtTime(0.0001, now);
-      gain1.gain.exponentialRampToValueAtTime(0.28, now + 0.015);
-      // Natural wood decay: decay down smoothly over 750ms
-      gain1.gain.exponentialRampToValueAtTime(0.0001, now + 0.75);
+        gain1.gain.setValueAtTime(0.0001, now);
+        gain1.gain.linearRampToValueAtTime(0.55, now + 0.02);
+        gain1.gain.exponentialRampToValueAtTime(0.06, now + 0.65);
+        gain1.gain.linearRampToValueAtTime(0.0001, now + 0.80);
 
-      osc1.connect(gain1);
-      gain1.connect(this.ctx.destination);
+        osc1.connect(gain1);
+        gain1.connect(ctx.destination);
+        osc1.start(now);
+        osc1.stop(now + 0.80);
 
-      osc1.start(now);
-      osc1.stop(now + 0.75);
+        // Overtone for wooden bar strike (triangle wave at 2x harmonic)
+        const osc2 = ctx.createOscillator();
+        const gain2 = ctx.createGain();
+        osc2.type = 'triangle';
+        osc2.frequency.setValueAtTime(freq * 2.01, now);
 
-      // Overtone for wooden bar chime (subtle 2nd harmonic with triangle wave)
-      const osc2 = this.ctx.createOscillator();
-      const gain2 = this.ctx.createGain();
+        gain2.gain.setValueAtTime(0.0001, now);
+        gain2.gain.linearRampToValueAtTime(0.18, now + 0.015);
+        gain2.gain.exponentialRampToValueAtTime(0.01, now + 0.40);
+        gain2.gain.linearRampToValueAtTime(0.0001, now + 0.50);
 
-      osc2.type = 'triangle';
-      osc2.frequency.setValueAtTime(freq * 2.01, now); // slight wooden inharmonicity
+        osc2.connect(gain2);
+        gain2.connect(ctx.destination);
+        osc2.start(now);
+        osc2.stop(now + 0.50);
+      };
 
-      gain2.gain.setValueAtTime(0.0001, now);
-      gain2.gain.exponentialRampToValueAtTime(0.08, now + 0.008);
-      gain2.gain.exponentialRampToValueAtTime(0.0001, now + 0.35);
-
-      osc2.connect(gain2);
-      gain2.connect(this.ctx.destination);
-
-      osc2.start(now);
-      osc2.stop(now + 0.35);
+      if (this.ctx.state === 'suspended') {
+        void this.ctx.resume();
+      }
+      play();
     } catch {
       // Audio playback fails silently without interrupting gameplay
     }
@@ -91,28 +135,38 @@ class CalmMiniAudio {
       this.initContext();
       if (!this.ctx || this.isMuted) return;
 
-      const now = this.ctx.currentTime;
-      // 3 gentle crunch / munch micro-chimes
-      for (let i = 0; i < 3; i++) {
-        const timeOffset = now + i * 0.28;
-        const osc = this.ctx.createOscillator();
-        const gain = this.ctx.createGain();
+      const play = () => {
+        const ctx = this.ctx;
+        if (!ctx || this.isMuted) return;
 
-        osc.type = 'sine';
-        const baseFreq = 523.25 * (1 + i * 0.2); // C5 upwards
-        osc.frequency.setValueAtTime(baseFreq, timeOffset);
-        osc.frequency.exponentialRampToValueAtTime(baseFreq * 1.15, timeOffset + 0.15);
+        const now = ctx.currentTime + 0.01;
+        // 3 gentle crunch / munch micro-chimes
+        for (let i = 0; i < 3; i++) {
+          const timeOffset = now + i * 0.28;
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
 
-        gain.gain.setValueAtTime(0.0001, timeOffset);
-        gain.gain.exponentialRampToValueAtTime(0.12, timeOffset + 0.02);
-        gain.gain.exponentialRampToValueAtTime(0.0001, timeOffset + 0.22);
+          osc.type = 'sine';
+          const baseFreq = 523.25 * (1 + i * 0.2); // C5 upwards
+          osc.frequency.setValueAtTime(baseFreq, timeOffset);
+          osc.frequency.exponentialRampToValueAtTime(baseFreq * 1.15, timeOffset + 0.15);
 
-        osc.connect(gain);
-        gain.connect(this.ctx.destination);
+          gain.gain.setValueAtTime(0.0001, timeOffset);
+          gain.gain.linearRampToValueAtTime(0.12, timeOffset + 0.02);
+          gain.gain.exponentialRampToValueAtTime(0.0001, timeOffset + 0.22);
 
-        osc.start(timeOffset);
-        osc.stop(timeOffset + 0.25);
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+
+          osc.start(timeOffset);
+          osc.stop(timeOffset + 0.25);
+        }
+      };
+
+      if (this.ctx.state === 'suspended') {
+        void this.ctx.resume();
       }
+      play();
     } catch {
       // Ignore
     }
@@ -126,23 +180,33 @@ class CalmMiniAudio {
       this.initContext();
       if (!this.ctx || this.isMuted) return;
 
-      const now = this.ctx.currentTime;
-      const osc = this.ctx.createOscillator();
-      const gain = this.ctx.createGain();
+      const play = () => {
+        const ctx = this.ctx;
+        if (!ctx || this.isMuted) return;
 
-      osc.type = 'sine';
-      osc.frequency.setValueAtTime(180, now);
-      osc.frequency.exponentialRampToValueAtTime(220, now + 0.1);
+        const now = ctx.currentTime + 0.01;
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
 
-      gain.gain.setValueAtTime(0.0001, now);
-      gain.gain.exponentialRampToValueAtTime(0.04, now + 0.02);
-      gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.12);
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(180, now);
+        osc.frequency.exponentialRampToValueAtTime(220, now + 0.1);
 
-      osc.connect(gain);
-      gain.connect(this.ctx.destination);
+        gain.gain.setValueAtTime(0.0001, now);
+        gain.gain.linearRampToValueAtTime(0.04, now + 0.02);
+        gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.12);
 
-      osc.start(now);
-      osc.stop(now + 0.12);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+
+        osc.start(now);
+        osc.stop(now + 0.12);
+      };
+
+      if (this.ctx.state === 'suspended') {
+        void this.ctx.resume();
+      }
+      play();
     } catch {
       // Ignore
     }
@@ -157,28 +221,37 @@ class CalmMiniAudio {
       this.initContext();
       if (!this.ctx || this.isMuted) return;
 
-      const ctx = this.ctx;
-      const now = ctx.currentTime;
-      const notes = [523.25, 659.25, 783.99, 1046.5]; // C5, E5, G5, C6
+      const play = () => {
+        if (!this.ctx || this.isMuted) return;
 
-      notes.forEach((freq, i) => {
-        const t = now + i * 0.14;
-        const osc = ctx.createOscillator();
-        const gain = ctx.createGain();
+        const ctx = this.ctx;
+        const now = ctx.currentTime + 0.01;
+        const notes = [523.25, 659.25, 783.99, 1046.5]; // C5, E5, G5, C6
 
-        osc.type = 'sine';
-        osc.frequency.setValueAtTime(freq, t);
+        notes.forEach((freq, i) => {
+          const t = now + i * 0.14;
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
 
-        gain.gain.setValueAtTime(0.0001, t);
-        gain.gain.exponentialRampToValueAtTime(0.1, t + 0.02);
-        gain.gain.exponentialRampToValueAtTime(0.0001, t + 1.1);
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(freq, t);
 
-        osc.connect(gain);
-        gain.connect(ctx.destination);
+          gain.gain.setValueAtTime(0.0001, t);
+          gain.gain.linearRampToValueAtTime(0.1, t + 0.02);
+          gain.gain.exponentialRampToValueAtTime(0.0001, t + 1.1);
 
-        osc.start(t);
-        osc.stop(t + 1.15);
-      });
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+
+          osc.start(t);
+          osc.stop(t + 1.15);
+        });
+      };
+
+      if (this.ctx.state === 'suspended') {
+        void this.ctx.resume();
+      }
+      play();
     } catch {
       // Ignore
     }

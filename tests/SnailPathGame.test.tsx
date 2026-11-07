@@ -1,6 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, fireEvent, act } from '@testing-library/react';
 import { SnailPathGame } from '../src/components/SnailPathGame';
+import { calmAudio } from '../src/audio';
 import App from '../src/App';
 import { GAME_PROGRESS_STORAGE_KEY } from '../src/utils/gameStorage';
 
@@ -30,25 +31,140 @@ describe('SnailPathGame Component', () => {
 
     const snailActor = screen.getByTestId('snail-actor');
     expect(snailActor).toBeDefined();
+    expect(snailActor.style.left).toBe(tile1.style.left);
   });
 
   it('allows the snail to move backward to an earlier stone', () => {
     render(<SnailPathGame />);
+    const tile0 = screen.getByTestId('tile-0');
+    const tile1 = screen.getByTestId('tile-1');
+    const tile2 = screen.getByTestId('tile-2');
+    const snailActor = screen.getByTestId('snail-actor');
+
+    // Advance to tile 1
+    fireEvent.pointerDown(tile1);
+    act(() => {
+      vi.advanceTimersByTime(850);
+    });
+    expect(snailActor.style.left).toBe(tile1.style.left);
 
     // Advance to tile 2
-    fireEvent.pointerDown(screen.getByTestId('tile-2'));
+    fireEvent.pointerDown(tile2);
     act(() => {
-      vi.advanceTimersByTime(1800);
+      vi.advanceTimersByTime(850);
     });
+    expect(snailActor.style.left).toBe(tile2.style.left);
 
-    // Now tap backward to tile 0
-    fireEvent.pointerDown(screen.getByTestId('tile-0'));
+    // Now tap backward toward tile 0 (takes 1 step back to tile 1)
+    fireEvent.pointerDown(tile0);
     act(() => {
-      vi.advanceTimersByTime(1800);
+      vi.advanceTimersByTime(850);
     });
+    expect(snailActor.style.left).toBe(tile1.style.left);
 
+    // Tap backward again to return to tile 0
+    fireEvent.pointerDown(tile0);
+    act(() => {
+      vi.advanceTimersByTime(850);
+    });
+    expect(snailActor.style.left).toBe(tile0.style.left);
+  });
+
+  it('advances only a single step toward distant destination on single click', () => {
+    render(<SnailPathGame />);
+    const tile0 = screen.getByTestId('tile-0');
+    const tile1 = screen.getByTestId('tile-1');
+    const tile4 = screen.getByTestId('tile-4');
     const snailActor = screen.getByTestId('snail-actor');
-    expect(snailActor).toBeDefined();
+
+    expect(snailActor.style.left).toBe(tile0.style.left);
+
+    // Click distant tile-4 from tile-0
+    fireEvent.pointerDown(tile4);
+
+    // After 850ms, snail completes first step to tile-1
+    act(() => {
+      vi.advanceTimersByTime(850);
+    });
+    expect(snailActor.style.left).toBe(tile1.style.left);
+
+    // Even after advancing timers another 2400ms, snail remains stopped at tile-1
+    act(() => {
+      vi.advanceTimersByTime(2400);
+    });
+    expect(snailActor.style.left).toBe(tile1.style.left);
+  });
+
+  it('overrides queued step with latest input received mid-step', () => {
+    render(<SnailPathGame />);
+    const tile0 = screen.getByTestId('tile-0');
+    const tile1 = screen.getByTestId('tile-1');
+    const tile5 = screen.getByTestId('tile-5');
+    const snailActor = screen.getByTestId('snail-actor');
+
+    // Click tile-1 to start 800ms step 0 -> 1
+    fireEvent.pointerDown(tile1);
+
+    // Mid-step at 200ms: actively moving toward tile-1
+    act(() => {
+      vi.advanceTimersByTime(200);
+    });
+    expect(snailActor.style.left).toBe(tile1.style.left);
+
+    // While mid-step, click distant tile-5 (which would head toward tile-2 next),
+    // then override by clicking tile-0 instead.
+    fireEvent.pointerDown(tile5);
+    fireEvent.pointerDown(tile0);
+
+    // Advance by 650ms (850ms total from start): first hop completes at tile-1,
+    // and overridden next step immediately begins heading back to tile-0 (targetTileIndex becomes 0, NOT tile-2 toward tile-5).
+    act(() => {
+      vi.advanceTimersByTime(650);
+    });
+    expect(snailActor.style.left).toBe(tile0.style.left);
+
+    // Complete step back to tile-0 (850ms)
+    act(() => {
+      vi.advanceTimersByTime(850);
+    });
+    expect(snailActor.style.left).toBe(tile0.style.left);
+
+    // Snail remains stopped at tile-0, having not continued toward tile-5
+    act(() => {
+      vi.advanceTimersByTime(2000);
+    });
+    expect(snailActor.style.left).toBe(tile0.style.left);
+  });
+
+  it('cancels queued step when clicking the currently in-flight target stone', () => {
+    render(<SnailPathGame />);
+    const tile1 = screen.getByTestId('tile-1');
+    const tile2 = screen.getByTestId('tile-2');
+    const snailActor = screen.getByTestId('snail-actor');
+
+    // Step towards tile-1
+    fireEvent.pointerDown(tile1);
+
+    // Mid-step, queue next step to tile-2
+    act(() => {
+      vi.advanceTimersByTime(200);
+    });
+    fireEvent.pointerDown(tile2);
+
+    // Then click in-flight target tile-1 to stop there
+    fireEvent.pointerDown(tile1);
+
+    // Finish first step (at 850ms total)
+    act(() => {
+      vi.advanceTimersByTime(650);
+    });
+    expect(snailActor.style.left).toBe(tile1.style.left);
+
+    // Snail should remain stopped at tile-1 and not proceed to tile-2
+    act(() => {
+      vi.advanceTimersByTime(2000);
+    });
+    expect(snailActor.style.left).toBe(tile1.style.left);
   });
 
   it('shows idle helper after 7 seconds without interaction', () => {
@@ -69,16 +185,71 @@ describe('SnailPathGame Component', () => {
     expect(screen.queryByTestId('idle-helper')).toBeNull();
   });
 
-  it('advances snail when pressing Space or ArrowRight key', () => {
+  it('advances snail by a single step when pressing Space or ArrowRight key', () => {
     render(<SnailPathGame />);
+    const tile1 = screen.getByTestId('tile-1');
+    const snailActor = screen.getByTestId('snail-actor');
 
-    fireEvent.keyDown(window, { code: 'ArrowRight', key: 'ArrowRight' });
+    fireEvent.keyDown(window, { code: 'Space', key: ' ' });
 
     act(() => {
       vi.advanceTimersByTime(850);
     });
 
-    expect(screen.getByTestId('snail-actor')).toBeDefined();
+    expect(snailActor.style.left).toBe(tile1.style.left);
+
+    // Stays at tile-1 without auto-advancing to finish
+    act(() => {
+      vi.advanceTimersByTime(2000);
+    });
+    expect(snailActor.style.left).toBe(tile1.style.left);
+  });
+
+  it('advances step-by-step during continuous pointer drag without queuing multiple steps', () => {
+    render(<SnailPathGame />);
+    const tile0 = screen.getByTestId('tile-0');
+    const tile1 = screen.getByTestId('tile-1');
+    const tile2 = screen.getByTestId('tile-2');
+    const container = screen.getByTestId('snail-game-container');
+    const snailActor = screen.getByTestId('snail-actor');
+
+    // Begin drag on tile-0
+    fireEvent.pointerDown(tile0);
+
+    // Drag into tile-1
+    fireEvent.pointerEnter(tile1);
+    act(() => {
+      vi.advanceTimersByTime(850);
+    });
+    expect(snailActor.style.left).toBe(tile1.style.left);
+
+    // Drag into tile-2
+    fireEvent.pointerEnter(tile2);
+    act(() => {
+      vi.advanceTimersByTime(850);
+    });
+    expect(snailActor.style.left).toBe(tile2.style.left);
+
+    fireEvent.pointerUp(container);
+  });
+
+  it('plays step sound and unlocks audio context when snail steps to a stone', () => {
+    const unlockSpy = vi.spyOn(calmAudio, 'unlock');
+    const playStepSpy = vi.spyOn(calmAudio, 'playStepNote');
+
+    render(<SnailPathGame />);
+    const tile1 = screen.getByTestId('tile-1');
+
+    fireEvent.pointerDown(tile1);
+
+    // unlock must be called on user gesture
+    expect(unlockSpy).toHaveBeenCalled();
+
+    // playStepNote must be called with destination tile index
+    expect(playStepSpy).toHaveBeenCalledWith(1);
+
+    unlockSpy.mockRestore();
+    playStepSpy.mockRestore();
   });
 });
 

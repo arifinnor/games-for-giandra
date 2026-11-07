@@ -63,7 +63,7 @@ export const SnailPathGame: React.FC<SnailPathGameProps> = ({
   // State for smooth crossfade transitions between levels
   const [isFadingOut, setIsFadingOut] = useState<boolean>(false);
   const [showIdleHelper, setShowIdleHelper] = useState<boolean>(false);
-  const [isMuted, setIsMuted] = useState<boolean>(false);
+  const [isMuted, setIsMuted] = useState<boolean>(() => calmAudio.getMuted());
 
   // Dragging state tracking for continuous pointermove
   const isPointerDownRef = useRef<boolean>(false);
@@ -111,20 +111,21 @@ export const SnailPathGame: React.FC<SnailPathGameProps> = ({
   // Handle tile touches / jumps / waypoints (supports forward, backtracking, dead-ends)
   const handleTileInteraction = useCallback(
     (targetId: number) => {
+      calmAudio.unlock();
       resetIdleTimer();
 
-      const { currentTileIndex, targetTileIndex, movementQueue, isMoving, isEating } = snailStateRef.current;
+      const { currentTileIndex, targetTileIndex, isMoving, isEating } = snailStateRef.current;
       if (isEating) return;
 
       // Current anchor point for graph pathfinding:
-      const effectiveStart =
-        movementQueue.length > 0
-          ? movementQueue[movementQueue.length - 1]
-          : (isMoving ? targetTileIndex : currentTileIndex);
+      const anchorTile = isMoving ? targetTileIndex : currentTileIndex;
 
-      if (targetId === effectiveStart) {
-        // Tapped directly on current stone: trigger cute antenna micro-wiggle
-        if (!isMoving && movementQueue.length === 0) {
+      if (targetId === anchorTile) {
+        if (isMoving) {
+          // Clear any pending queued override so the snail stops on targetTileIndex once the current hop finishes
+          updateSnailState((prev) => ({ ...prev, movementQueue: [] }));
+        } else {
+          // Tapped directly on current stone: trigger cute antenna micro-wiggle
           calmAudio.playSoftWiggle();
           updateSnailState((prev) => ({ ...prev, isWiggling: true }));
           setTimeout(() => {
@@ -135,14 +136,14 @@ export const SnailPathGame: React.FC<SnailPathGameProps> = ({
       }
 
       // Compute shortest sequence of stone steps along the network to targetId
-      const pathSteps = findShortestPath(tilesRef.current, effectiveStart, targetId);
+      const pathSteps = findShortestPath(tilesRef.current, anchorTile, targetId);
 
       if (pathSteps.length > 0) {
         updateSnailState((prev) => ({
           ...prev,
-          movementQueue: [...prev.movementQueue, ...pathSteps],
+          movementQueue: [pathSteps[0]],
         }));
-      } else if (!isMoving && movementQueue.length === 0) {
+      } else if (!isMoving) {
         // No path found (unconnected stone) -> micro-wiggle feedback
         calmAudio.playSoftWiggle();
         updateSnailState((prev) => ({ ...prev, isWiggling: true }));
@@ -155,6 +156,7 @@ export const SnailPathGame: React.FC<SnailPathGameProps> = ({
   );
 
   const handlePointerDown = (e: React.PointerEvent) => {
+    calmAudio.unlock();
     isPointerDownRef.current = true;
     resetIdleTimer();
 
@@ -181,9 +183,10 @@ export const SnailPathGame: React.FC<SnailPathGameProps> = ({
         if (idAttr !== null) {
           const tileId = parseInt(idAttr, 10);
           const effectiveLast =
-            snailStateRef.current.movementQueue.length > 0
-              ? snailStateRef.current.movementQueue[snailStateRef.current.movementQueue.length - 1]
-              : snailStateRef.current.currentTileIndex;
+            snailStateRef.current.movementQueue[0] ??
+            (snailStateRef.current.isMoving
+              ? snailStateRef.current.targetTileIndex
+              : snailStateRef.current.currentTileIndex);
           if (tileId !== effectiveLast) {
             handleTileInteraction(tileId);
           }
@@ -201,22 +204,25 @@ export const SnailPathGame: React.FC<SnailPathGameProps> = ({
     setIsMuted(next);
   };
 
-  const handlePointerUp = () => {
+  const handlePointerUp = useCallback(() => {
     isPointerDownRef.current = false;
-  };
+  }, []);
+
+  useEffect(() => {
+    window.addEventListener('pointerup', handlePointerUp);
+    return () => window.removeEventListener('pointerup', handlePointerUp);
+  }, [handlePointerUp]);
 
   // Keyboard interaction support: arrows, space, enter, numbers
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
+      calmAudio.unlock();
       if (['ArrowRight', 'ArrowLeft', 'ArrowUp', 'ArrowDown', 'Space', 'Enter'].includes(e.code)) {
         e.preventDefault();
       }
 
-      const { currentTileIndex, targetTileIndex, movementQueue, isMoving } = snailStateRef.current;
-      const effectivePos =
-        movementQueue.length > 0
-          ? movementQueue[movementQueue.length - 1]
-          : (isMoving ? targetTileIndex : currentTileIndex);
+      const { currentTileIndex, targetTileIndex, isMoving } = snailStateRef.current;
+      const effectivePos = isMoving ? targetTileIndex : currentTileIndex;
 
       const currentTile = tilesRef.current.find((t) => t.id === effectivePos);
       if (!currentTile) return;
@@ -226,10 +232,7 @@ export const SnailPathGame: React.FC<SnailPathGameProps> = ({
       if (e.code === 'Space' || e.code === 'Enter') {
         // Space / Enter moves toward finish
         if (finishTile) {
-          const steps = findShortestPath(tilesRef.current, effectivePos, finishTile.id);
-          if (steps.length > 0) {
-            handleTileInteraction(steps[0]);
-          }
+          handleTileInteraction(finishTile.id);
         }
       } else if (e.code === 'ArrowRight' || e.code === 'ArrowLeft' || e.code === 'ArrowUp' || e.code === 'ArrowDown') {
         // Directional stepping based on closest neighboring tile in that direction
@@ -490,7 +493,11 @@ export const SnailPathGame: React.FC<SnailPathGameProps> = ({
           isTarget={snailState.movementQueue.includes(tile.id)}
           isFinish={!!tile.isFinish}
           isDeadEnd={!!tile.isDeadEnd}
-          onPointerDown={handleTileInteraction}
+          onPointerDown={(tileId) => {
+            calmAudio.unlock();
+            isPointerDownRef.current = true;
+            handleTileInteraction(tileId);
+          }}
           onPointerEnter={(tileId) => {
             if (isPointerDownRef.current) {
               handleTileInteraction(tileId);
