@@ -1,9 +1,10 @@
 import { describe, it, expect } from 'vitest';
-import { generateLevelPath, findShortestPath, distanceBetween } from '../src/utils/pathGenerator';
+import { generateLevelPath, findShortestPath, distanceBetween, LEVEL_COUNT } from '../src/utils/pathGenerator';
+import { pondValue } from '../src/utils/pondShape';
 import { PENTATONIC_FREQUENCIES } from '../src/types';
 
 describe('Level Path Generator & Breadth-First-Search Pathfinding', () => {
-  it('generates 10 levels with increasing path lengths', () => {
+  it('grows path length from level 1 through level 10', () => {
     const level1 = generateLevelPath(0, false);
     const level5 = generateLevelPath(4, false);
     const level10 = generateLevelPath(9, false);
@@ -50,7 +51,7 @@ describe('Level Path Generator & Breadth-First-Search Pathfinding', () => {
   });
 
   it('guarantees hitbox radius >= 40px on all stones across levels', () => {
-    for (let lvl = 0; lvl < 10; lvl++) {
+    for (let lvl = 0; lvl < LEVEL_COUNT; lvl++) {
       const tiles = generateLevelPath(lvl, false);
       tiles.forEach((t) => {
         expect(t.hitboxRadius).toBeGreaterThanOrEqual(40);
@@ -59,7 +60,7 @@ describe('Level Path Generator & Breadth-First-Search Pathfinding', () => {
   });
 
   it('keeps every stone inside safe screen bounds across levels', () => {
-    for (let lvl = 0; lvl < 10; lvl++) {
+    for (let lvl = 0; lvl < LEVEL_COUNT; lvl++) {
       for (const reversed of [false, true]) {
         generateLevelPath(lvl, reversed).forEach((t) => {
           expect(t.position.x).toBeGreaterThanOrEqual(10);
@@ -72,7 +73,7 @@ describe('Level Path Generator & Breadth-First-Search Pathfinding', () => {
   });
 
   it('keeps all neighbor links bidirectional', () => {
-    for (let lvl = 0; lvl < 10; lvl++) {
+    for (let lvl = 0; lvl < LEVEL_COUNT; lvl++) {
       const tiles = generateLevelPath(lvl, false);
       const tileMap = new Map(tiles.map((t) => [t.id, t]));
       tiles.forEach((t) => {
@@ -84,7 +85,7 @@ describe('Level Path Generator & Breadth-First-Search Pathfinding', () => {
   });
 
   it('connects every stone back to the start (no unreachable islands)', () => {
-    for (let lvl = 0; lvl < 10; lvl++) {
+    for (let lvl = 0; lvl < LEVEL_COUNT; lvl++) {
       const tiles = generateLevelPath(lvl, false);
       tiles.forEach((t) => {
         if (t.id === 0) return;
@@ -94,7 +95,7 @@ describe('Level Path Generator & Breadth-First-Search Pathfinding', () => {
   });
 
   it('spaces every pair of stones far enough apart for distinct tapping', () => {
-    for (let lvl = 0; lvl < 10; lvl++) {
+    for (let lvl = 0; lvl < LEVEL_COUNT; lvl++) {
       for (const reversed of [false, true]) {
         const tiles = generateLevelPath(lvl, reversed);
         for (let i = 0; i < tiles.length; i++) {
@@ -106,6 +107,45 @@ describe('Level Path Generator & Breadth-First-Search Pathfinding', () => {
       }
     }
   });
+  it('keeps the start and finish on the shore and every other stone in the pond', () => {
+    for (let lvl = 0; lvl < LEVEL_COUNT; lvl++) {
+      for (const reversed of [false, true]) {
+        const tiles = generateLevelPath(lvl, reversed);
+        for (const tile of tiles) {
+          const val = pondValue(tile.position);
+          if (tile.id === 0 || tile.isFinish) {
+            expect(val).toBeGreaterThan(1);
+          } else {
+            expect(val).toBeLessThanOrEqual(0.85);
+          }
+        }
+      }
+    }
+  });
+  it('adds three advanced levels whose trunks turn up and down', () => {
+    expect(LEVEL_COUNT).toBe(13);
+    for (let lvl = 10; lvl < 13; lvl++) {
+      for (const reversed of [false, true]) {
+        const tiles = generateLevelPath(lvl, reversed);
+        const finishId = tiles.find((t) => t.isFinish)!.id;
+        const trunk = tiles.slice(0, finishId + 1);
+        let ups = 0;
+        let downs = 0;
+        for (let i = 0; i < trunk.length - 1; i++) {
+          const dx = trunk[i + 1].position.x - trunk[i].position.x;
+          const dy = trunk[i + 1].position.y - trunk[i].position.y;
+          // every trunk step is a straight horizontal or vertical run
+          expect(dx === 0 || dy === 0).toBe(true);
+          if (dx === 0 && dy < 0) ups++;
+          if (dx === 0 && dy > 0) downs++;
+        }
+        expect(ups).toBeGreaterThan(0);
+        if (lvl > 10) expect(downs).toBeGreaterThan(0);
+        expect(tiles.some((t) => t.isDeadEnd)).toBe(true);
+      }
+    }
+  });
+
 
   it('calculates Euclidean distance properly', () => {
     const dist = distanceBetween({ x: 0, y: 0 }, { x: 3, y: 4 });

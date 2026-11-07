@@ -1,8 +1,25 @@
 import { test, expect } from '@playwright/test';
 
+test.describe('Jalur Siput - Start Menu', () => {
+  test('shows start menu with Continue, New Game, and moving background snail before entering game', async ({ page }) => {
+    await page.goto('/');
+    await expect(page.locator('[data-testid="start-menu"]')).toBeVisible();
+    await expect(page.locator('[data-testid="continue-button"]')).toBeVisible();
+    await expect(page.locator('[data-testid="new-game-button"]')).toBeVisible();
+    await expect(page.locator('[data-testid="menu-background-snail"]')).toBeVisible();
+
+    await page.locator('[data-testid="continue-button"]').click();
+    await expect(page.locator('[data-testid="snail-game-container"]')).toBeVisible();
+  });
+});
+
 test.describe('Jalur Siput - Backward Movement, Intersections & Level Progression', () => {
   test.beforeEach(async ({ page }) => {
     await page.goto('/');
+    const newGameBtn = page.locator('[data-testid="new-game-button"]');
+    if (await newGameBtn.isVisible()) {
+      await newGameBtn.click();
+    }
   });
 
   test('renders zero-text UI, stones, and snail character', async ({ page }) => {

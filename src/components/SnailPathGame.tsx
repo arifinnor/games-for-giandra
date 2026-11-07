@@ -1,15 +1,16 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import type { TileNode, SnailState } from '../types';
-import { generateLevelPath, findShortestPath } from '../utils/pathGenerator';
+import { generateLevelPath, findShortestPath, LEVEL_COUNT } from '../utils/pathGenerator';
+import { saveGameProgress } from '../utils/gameStorage';
 import { calmAudio } from '../audio';
 import { Snail } from './Snail';
 import { SteppingStone } from './SteppingStone';
 import { TrailPaths } from './TrailPaths';
 import { IdleHelper } from './IdleHelper';
+import { PondScene } from './PondScene';
 
 const STEP_DURATION_MS = 800;
 const IDLE_TIMEOUT_MS = 7000;
-const MAX_LEVELS = 10;
 
 interface CelebrationPetal {
   dx: string;
@@ -30,11 +31,23 @@ const CELEBRATION_PETALS: CelebrationPetal[] = [
   { dx: '30px', dy: '18px', size: '8px', color: '#C9A0DC', delay: '1.32s' },
 ];
 
-export const SnailPathGame: React.FC = () => {
-  const [level, setLevel] = useState<number>(0);
-  const [isReversed, setIsReversed] = useState<boolean>(false);
+export interface SnailPathGameProps {
+  initialLevel?: number;
+  initialIsReversed?: boolean;
+  onProgressChange?: (level: number, isReversed: boolean) => void;
+  onReturnToMenu?: () => void;
+}
+
+export const SnailPathGame: React.FC<SnailPathGameProps> = ({
+  initialLevel = 0,
+  initialIsReversed = false,
+  onProgressChange,
+  onReturnToMenu,
+}) => {
+  const [level, setLevel] = useState<number>(initialLevel);
+  const [isReversed, setIsReversed] = useState<boolean>(initialIsReversed);
   const [tiles, setTiles] = useState<TileNode[]>(() =>
-    generateLevelPath(0, false)
+    generateLevelPath(initialLevel, initialIsReversed)
   );
 
   const [snailState, setSnailState] = useState<SnailState>({
@@ -42,7 +55,7 @@ export const SnailPathGame: React.FC = () => {
     targetTileIndex: 0,
     movementQueue: [],
     isMoving: false,
-    orientation: 'right',
+    orientation: initialIsReversed ? 'left' : 'right',
     isWiggling: false,
     isEating: false,
   });
@@ -276,9 +289,8 @@ export const SnailPathGame: React.FC = () => {
     const currentTileObj = tiles.find((t) => t.id === prevTileIndex) || tiles[0];
     const nextTileObj = tiles.find((t) => t.id === nextTileIndex) || tiles[0];
 
-    // Determine orientation based on horizontal step delta
-    const moveRight = nextTileObj.position.x >= currentTileObj.position.x;
-    const orientation = moveRight ? 'right' : 'left';
+    // Vertical steps keep the current facing; only horizontal travel flips the snail.
+    const dx = nextTileObj.position.x - currentTileObj.position.x;
 
     // Advance visual position and start moving
     updateSnailState((prev) => ({
@@ -286,7 +298,7 @@ export const SnailPathGame: React.FC = () => {
       isMoving: true,
       targetTileIndex: nextTileIndex,
       movementQueue: remainingQueue,
-      orientation,
+      orientation: dx > 0 ? 'right' : dx < 0 ? 'left' : prev.orientation,
     }));
 
     calmAudio.playStepNote(nextTileIndex);
@@ -318,13 +330,15 @@ export const SnailPathGame: React.FC = () => {
           setIsFadingOut(true);
           setTimeout(() => {
             const nextReversed = !isReversed;
-            // Higher level has longer path. Clamped to max 10 levels (0-9)
-            const nextLevel = (level + 1) % MAX_LEVELS;
+            // Higher level has longer path; wraps back to level 1 after the last level
+            const nextLevel = (level + 1) % LEVEL_COUNT;
             const newTileSet = generateLevelPath(nextLevel, nextReversed);
 
             setIsReversed(nextReversed);
             setTiles(newTileSet);
             setLevel(nextLevel);
+            saveGameProgress({ level: nextLevel, isReversed: nextReversed });
+            onProgressChange?.(nextLevel, nextReversed);
             updateSnailState({
               currentTileIndex: 0,
               targetTileIndex: 0,
@@ -355,6 +369,7 @@ export const SnailPathGame: React.FC = () => {
     tiles,
     level,
     isReversed,
+    onProgressChange,
     updateSnailState,
   ]);
 
@@ -364,19 +379,21 @@ export const SnailPathGame: React.FC = () => {
 
   return (
     <div
-      className="relative w-screen h-screen overflow-hidden select-none touch-none bg-[#F4F1EA]"
+      className="relative w-screen h-screen overflow-hidden select-none touch-none bg-[#CFDDBF]"
       onPointerDown={handlePointerDown}
       onPointerMove={handlePointerMove}
       onPointerUp={handlePointerUp}
       onPointerCancel={handlePointerUp}
       data-testid="snail-game-container"
     >
-      {/* Background Calm Atmosphere: Soft organic gradient and subtle floating garden elements */}
-      <div className="absolute inset-0 bg-gradient-to-b from-[#E8ECE6] to-[#F4F1EA] pointer-events-none" />
+      {/* Background Calm Atmosphere: Soft meadow gradient */}
+      <div className="absolute inset-0 bg-gradient-to-b from-[#DCE6CF] to-[#C5D6B3] pointer-events-none" />
 
-      {/* Level Indicator (Low Stimulation: subtle dots showing level progress out of 10) */}
+      {/* Rounded pond scene in the meadow */}
+      <PondScene />
+      {/* Level Indicator (Low Stimulation: subtle dots showing level progress out of 13) */}
       <div className="absolute top-4 left-6 flex items-center space-x-2 pointer-events-none z-20 opacity-40">
-        {Array.from({ length: MAX_LEVELS }).map((_, idx) => (
+        {Array.from({ length: LEVEL_COUNT }).map((_, idx) => (
           <div
             key={idx}
             className={`w-2 h-2 rounded-full transition-colors duration-500 ${
@@ -385,6 +402,28 @@ export const SnailPathGame: React.FC = () => {
           />
         ))}
       </div>
+
+      {/* Return to start menu button */}
+      {onReturnToMenu && (
+        <button
+          type="button"
+          data-testid="menu-return-button"
+          aria-label="Return to menu"
+          className="absolute top-3 right-16 w-11 h-11 flex items-center justify-center rounded-full text-[#A67B5B] opacity-40 hover:opacity-80 transition-opacity duration-300 touch-none z-20"
+          style={{ WebkitTapHighlightColor: 'transparent' }}
+          onPointerDown={(e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            onReturnToMenu();
+          }}
+          onClick={() => onReturnToMenu()}
+        >
+          <svg viewBox="0 0 24 24" className="w-6 h-6" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+            <path d="M3 10.5L12 3l9 7.5" />
+            <path d="M5 9.5V20h14V9.5" />
+          </svg>
+        </button>
+      )}
 
       {/* Parent sound toggle (zero-text icon control) */}
       <button
@@ -415,25 +454,30 @@ export const SnailPathGame: React.FC = () => {
       </button>
 
 
-      {/* Subtle organic cloud / sunlight patches (very slow ambient drift) */}
-      <div className="absolute top-8 left-12 w-64 h-32 rounded-full bg-white/30 blur-2xl pointer-events-none animate-cloud-drift-a" />
-      <div className="absolute top-16 right-20 w-80 h-40 rounded-full bg-[#E8ECE6]/50 blur-3xl pointer-events-none animate-cloud-drift-b" />
-
+      {/* Gentle water surface light reflections (slow ambient drift) */}
+      <div className="absolute top-[32%] left-[30%] w-64 h-32 rounded-full bg-white/20 blur-2xl pointer-events-none animate-cloud-drift-a" />
+      <div className="absolute top-[48%] right-[30%] w-80 h-40 rounded-full bg-[#E8F2F0]/60 blur-3xl pointer-events-none animate-cloud-drift-b" />
       {/* Gentle pebble trails connecting the stone network */}
       <TrailPaths tiles={tiles} />
 
-      {/* Decorative Garden Plants / Moss in foreground and background (Low stimulation) */}
-      <div className="absolute bottom-6 left-8 pointer-events-none opacity-40">
-        <svg viewBox="0 0 60 40" className="w-16 h-10">
-          <ellipse cx="20" cy="30" rx="18" ry="10" fill="#CBD5C0" />
-          <ellipse cx="36" cy="32" rx="14" ry="8" fill="#B8C5AB" />
+      {/* Reed and cattail clusters at the water's edge */}
+      <div className="absolute bottom-4 left-6 pointer-events-none opacity-40">
+        <svg viewBox="0 0 60 60" className="w-16 h-16">
+          <path d="M 12 58 Q 16 35 18 10" stroke="#7FA88C" strokeWidth="3" strokeLinecap="round" fill="none" />
+          <path d="M 24 58 Q 28 32 34 16" stroke="#7FA88C" strokeWidth="3" strokeLinecap="round" fill="none" />
+          <path d="M 36 58 Q 38 40 42 24" stroke="#7FA88C" strokeWidth="2.5" strokeLinecap="round" fill="none" />
+          <rect x="15" y="16" width="6" height="18" rx="3" fill="#A67B5B" />
+          <rect x="31" y="22" width="5.5" height="15" rx="2.5" fill="#A67B5B" />
         </svg>
       </div>
 
-      <div className="absolute bottom-8 right-12 pointer-events-none opacity-30">
-        <svg viewBox="0 0 70 45" className="w-20 h-12">
-          <ellipse cx="30" cy="34" rx="22" ry="10" fill="#CBD5C0" />
-          <ellipse cx="48" cy="36" rx="16" ry="8" fill="#B8C5AB" />
+      <div className="absolute bottom-6 right-8 pointer-events-none opacity-30">
+        <svg viewBox="0 0 60 60" className="w-16 h-16">
+          <path d="M 48 58 Q 44 35 40 12" stroke="#7FA88C" strokeWidth="3" strokeLinecap="round" fill="none" />
+          <path d="M 36 58 Q 30 32 26 18" stroke="#7FA88C" strokeWidth="3" strokeLinecap="round" fill="none" />
+          <path d="M 22 58 Q 20 40 18 26" stroke="#7FA88C" strokeWidth="2.5" strokeLinecap="round" fill="none" />
+          <rect x="37" y="18" width="6" height="17" rx="3" fill="#A67B5B" />
+          <rect x="23" y="24" width="5.5" height="14" rx="2.5" fill="#A67B5B" />
         </svg>
       </div>
 
@@ -511,10 +555,10 @@ export const SnailPathGame: React.FC = () => {
       {/* Idle helper silhouette if toddler hasn't touched the screen after 7 seconds */}
       <IdleHelper position={targetIdleTile.position} visible={showIdleHelper} />
 
-      {/* Gentle Crossfade Overlay (fade-to-warm-white 1.5 seconds) on level completion */}
+      {/* Gentle Crossfade Overlay (pale-water fade 1.5 seconds) on level completion */}
       <div
         data-testid="fade-overlay"
-        className="absolute inset-0 bg-[#FAF9F5] pointer-events-none transition-opacity duration-1500 ease-in-out z-50"
+        className="absolute inset-0 bg-[#F2F8F7] pointer-events-none transition-opacity duration-1500 ease-in-out z-50"
         style={{
           opacity: isFadingOut ? 1 : 0,
         }}

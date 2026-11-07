@@ -42,12 +42,12 @@ export const TrailPaths: React.FC<TrailPathsProps> = ({ tiles }) => {
             key={idx}
             d={`M ${edge.from.x} ${edge.from.y} Q ${controlX.toFixed(2)} ${controlY.toFixed(2)} ${edge.to.x} ${edge.to.y}`}
             fill="none"
-            stroke="#D8D2C4"
-            strokeWidth={7}
+            stroke="#8FB7B3"
+            strokeWidth={5}
             strokeLinecap="round"
             strokeDasharray="0.1 2.7"
             vectorEffect="non-scaling-stroke"
-            opacity={0.8}
+            opacity={0.3}
           />
         );
       })}

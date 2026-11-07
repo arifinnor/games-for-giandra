@@ -10,6 +10,21 @@ interface SteppingStoneProps {
   onPointerDown: (tileId: number) => void;
   onPointerEnter: (tileId: number) => void;
 }
+interface StoneVariant {
+  path: string;
+  fill: string;
+  rotate: number;
+  scale: number;
+  moss: boolean;
+}
+
+const STONE_VARIANTS: StoneVariant[] = [
+  { path: 'M 12 40 C 10 24 26 12 50 12 C 78 12 92 24 90 40 C 88 56 74 68 50 68 C 24 68 14 56 12 40 Z', fill: '#D1CFC7', rotate: 0, scale: 1, moss: false },
+  { path: 'M 16 42 C 12 26 30 14 52 15 C 74 16 90 26 88 42 C 86 58 70 66 48 66 C 28 66 19 56 16 42 Z', fill: '#CBC8BE', rotate: -6, scale: 0.94, moss: false },
+  { path: 'M 8 42 C 8 30 24 20 48 19 C 74 18 93 28 92 41 C 91 54 74 63 50 63 C 26 63 8 54 8 42 Z', fill: '#C9CCC0', rotate: 4, scale: 1.06, moss: true },
+  { path: 'M 14 38 C 16 22 34 13 54 14 C 76 15 89 27 87 43 C 85 57 70 67 50 66 C 30 66 13 54 14 38 Z', fill: '#D6D2C8', rotate: 8, scale: 0.98, moss: true },
+];
+
 
 export const SteppingStone: React.FC<SteppingStoneProps> = ({
   tile,
@@ -20,6 +35,8 @@ export const SteppingStone: React.FC<SteppingStoneProps> = ({
   onPointerDown,
   onPointerEnter,
 }) => {
+  const variant = STONE_VARIANTS[(tile.id * 7 + Math.round(tile.position.x)) % STONE_VARIANTS.length];
+
   return (
     <div
       data-testid={`tile-${tile.id}`}
@@ -43,7 +60,10 @@ export const SteppingStone: React.FC<SteppingStoneProps> = ({
       }}
     >
       {/* Visual Stone Body */}
-      <div className="relative w-20 h-16 flex items-center justify-center transition-transform duration-300">
+      <div
+        className="relative w-20 h-16 flex items-center justify-center transition-transform duration-300"
+        style={{ transform: `rotate(${variant.rotate}deg) scale(${variant.scale})` }}
+      >
         {/* Guide ring: soft pulsing halo on stones queued as destinations */}
         {isTarget && (
           <div className="absolute -inset-1 rounded-[50%] border-2 border-[#A67B5B]/60 animate-target-pulse pointer-events-none" />
@@ -52,23 +72,40 @@ export const SteppingStone: React.FC<SteppingStoneProps> = ({
           viewBox="0 0 100 80"
           className="w-full h-full overflow-visible drop-shadow-[0_6px_8px_rgba(0,0,0,0.06)]"
         >
-          {/* Stone Base Shadow */}
+          {/* Water reflection shadow below stone */}
           <ellipse
             cx="50"
             cy="46"
             rx="46"
             ry="30"
-            fill="#4A453E"
-            opacity="0.14"
+            fill="#6E9B98"
+            opacity="0.22"
           />
 
-          {/* Stepping Stone Slab (#D1CFC7 Warm Stone Grey) */}
+          {/* Waterline ripple ring where stone rests in water */}
+          <g className="animate-ripple-pulse" style={{ transformOrigin: '50px 62px' }}>
+            <ellipse
+              cx="50"
+              cy="62"
+              rx="47"
+              ry="13"
+              fill="none"
+              stroke="#EAF4F1"
+              strokeWidth="2.5"
+              opacity="0.55"
+            />
+          </g>
+
+          {/* Stepping Stone Slab */}
           <path
-            d="M 12 40 C 10 24 26 12 50 12 C 78 12 92 24 90 40 C 88 56 74 68 50 68 C 24 68 14 56 12 40 Z"
-            fill={isCurrent ? '#D8D6CE' : isDeadEnd ? '#CDCABF' : '#D1CFC7'}
+            d={variant.path}
+            fill={isCurrent ? '#D8D6CE' : variant.fill}
             stroke="#B8B5AC"
             strokeWidth="2.5"
           />
+          {variant.moss && (
+            <ellipse cx="34" cy="27" rx="9" ry="4" fill="#9DB88A" opacity="0.5" />
+          )}
 
           {/* Natural Stone Texture / Subtle concentric organic pebble lines */}
           <path
@@ -118,17 +155,24 @@ export const SteppingStone: React.FC<SteppingStoneProps> = ({
         {/* Dead End Decoration: Gentle cute pebble puddle with a soft wildflower */}
         {isDeadEnd && !isFinish && (
           <div className="absolute -top-4 flex items-center justify-center pointer-events-none opacity-85 animate-flower-sway">
-            <svg viewBox="0 0 40 40" className="w-8 h-8 overflow-visible">
-              {/* Soft purple petal flower */}
-              <circle cx="20" cy="14" r="3.5" fill="#C9A0DC" />
-              <circle cx="20" cy="26" r="3.5" fill="#C9A0DC" />
-              <circle cx="14" cy="20" r="3.5" fill="#C9A0DC" />
-              <circle cx="26" cy="20" r="3.5" fill="#C9A0DC" />
-              <circle cx="20" cy="20" r="3" fill="#FFE17D" />
+            <svg viewBox="0 0 40 40" className="w-9 h-9 overflow-visible">
+              {/* Floating lily pad with pie notch */}
+              <path
+                d="M 20 20 L 34 16 A 15 11 0 1 0 34 24 Z"
+                fill="#8FBF77"
+                stroke="#6B9E55"
+                strokeWidth="1.5"
+                strokeLinejoin="round"
+              />
+              {/* Soft water lily bloom petals */}
+              <ellipse cx="18" cy="17" rx="3.5" ry="5.5" fill="#F5DCE4" transform="rotate(-25 18 17)" />
+              <ellipse cx="22" cy="17" rx="3.5" ry="5.5" fill="#F5DCE4" transform="rotate(25 22 17)" />
+              <ellipse cx="20" cy="16" rx="3.5" ry="6" fill="#FFFFFF" opacity="0.9" />
+              {/* Golden lily center */}
+              <circle cx="20" cy="18" r="2.5" fill="#FFE17D" />
             </svg>
           </div>
         )}
-
         {/* Finish Tile Marker: Juicy Green Leaves & Friendly Mushroom */}
         {isFinish && (
           <div className="absolute -top-6 flex items-center justify-center pointer-events-none animate-finish-sway">

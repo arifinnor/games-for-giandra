@@ -12,7 +12,7 @@
 - **Input Handling & Pathfinding**:
   - **Bidirectional Graph Navigation**: BFS (`findShortestPath`) allows the snail to move forward, turn back to earlier stones, or explore and backtrack out of dead-end branches.
   - **Dynamic Orientation**: Snail smoothly flips facing direction based on horizontal movement vector.
-  - **10 Progressive Levels**: Path length grows from 6 stones at Level 1 up to 15+ stones at Level 10 (`MAX_LEVELS = 10`), with subtle low-stimulation progress dots in the top-left corner.
+  - **13 Progressive Levels**: Path length grows from 6 stones at Level 1 up to 15+ stones at Level 10, plus 3 advanced levels (Levels 11–13) featuring vertical up/down climbing and descending turns (`LEVEL_COUNT = 13`), with subtle low-stimulation progress dots in the top-left corner.
   - **Dead-End Intersections**: Introduced on Level 2+, allowing toddlers to safely explore side branches with wildflower markers and backtrack freely without any fail states.
   - Discrete Tap: advance 1 step.
   - Jump Tap: queues sequential waypoints from the current/queued position up to the target index.
@@ -58,7 +58,7 @@ npm run lint
 - **TypeScript**: Strict types without unchecked inline object assertions or publishing contracts through `ReturnType<typeof fn>`.
 - **Styling**: Tailwind CSS classes combined with scoped animations in `src/index.css`.
 - **Muted Earth Tone Palette**:
-  - Background: Soft Sage Green (`#E8ECE6`) & Warm Sand (`#F4F1EA`).
+  - Background: pond water gradient (`#D6E5E1` → `#A9CBC7`) over moss banks (`#A8C493`); stones rest on the water with ripple waterlines (`#EAF4F1`).
   - Stones: Warm Grey (`#D1CFC7`).
   - Snail: Wood Brown shell (`#A67B5B`) & Cream body (`#FAF0E6`).
   - Trail: Glossy dew drop sheen fading smoothly.

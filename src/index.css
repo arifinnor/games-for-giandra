@@ -13,7 +13,7 @@ html, body, #root {
   margin: 0;
   padding: 0;
   overflow: hidden;
-  background-color: #F4F1EA;
+  background-color: #CFDDBF;
   font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
 }
 
@@ -72,6 +72,19 @@ html, body, #root {
 }
 .animate-snail-crawl {
   animation: snailCrawl 0.8s ease-in-out infinite;
+}
+
+/* Continuous left-to-right horizontal loop for the start menu background snail */
+@keyframes menuSnailLoop {
+  0% {
+    transform: translateX(-15vw);
+  }
+  100% {
+    transform: translateX(115vw);
+  }
+}
+.animate-menu-snail-loop {
+  animation: menuSnailLoop 24s linear -5s infinite;
 }
 
 /* Gentle single hop arc per step (restarted via React key per target stone) */
@@ -190,6 +203,15 @@ html, body, #root {
   animation: petalFloat 1.9s ease-out infinite;
 }
 
+/* Waterline ripple breathing where stones meet water */
+@keyframes ripplePulse {
+  0%, 100% { transform: scale(1); opacity: 0.5; }
+  50% { transform: scale(1.07); opacity: 0.75; }
+}
+.animate-ripple-pulse {
+  animation: ripplePulse 3.2s ease-in-out infinite;
+}
+
 /* Respect reduced motion: calm the ambient loops, keep direct feedback */
 @media (prefers-reduced-motion: reduce) {
   .animate-cloud-drift-a,
@@ -199,7 +221,8 @@ html, body, #root {
   .animate-dot-breath,
   .animate-target-pulse,
   .animate-snail-blink,
-  .animate-antenna-sway {
+  .animate-antenna-sway,
+  .animate-ripple-pulse {
     animation: none;
   }
 }
