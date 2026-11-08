@@ -8,6 +8,7 @@ import { SteppingStone } from './SteppingStone';
 import { TrailPaths } from './TrailPaths';
 import { IdleHelper } from './IdleHelper';
 import { PondScene } from './PondScene';
+import { Dragonfly } from './Dragonfly';
 import { useIsPortrait } from '../hooks/useIsPortrait';
 import { projectTiles } from '../utils/viewOrientation';
 const STEP_DURATION_MS = 800;
@@ -31,6 +32,12 @@ const CELEBRATION_PETALS: CelebrationPetal[] = [
   { dx: '-30px', dy: '16px', size: '7px', color: '#FFE17D', delay: '1.1s' },
   { dx: '30px', dy: '18px', size: '8px', color: '#C9A0DC', delay: '1.32s' },
 ];
+
+interface TapRipple {
+  id: number;
+  x: number;
+  y: number;
+}
 
 export interface SnailPathGameProps {
   initialLevel?: number;
@@ -65,6 +72,8 @@ export const SnailPathGame: React.FC<SnailPathGameProps> = ({
   // State for smooth crossfade transitions between levels
   const [isFadingOut, setIsFadingOut] = useState<boolean>(false);
   const [showIdleHelper, setShowIdleHelper] = useState<boolean>(false);
+  const [tapRipples, setTapRipples] = useState<TapRipple[]>([]);
+  const containerRef = useRef<HTMLDivElement>(null);
   const [isMuted, setIsMuted] = useState<boolean>(() => calmAudio.getMuted());
 
   // Dragging state tracking for continuous pointermove
@@ -109,6 +118,32 @@ export const SnailPathGame: React.FC<SnailPathGameProps> = ({
       clearTimeout(idleTimerRef.current);
     };
   }, [resetIdleTimer, level]);
+  // Peek-a-boo interaction when tapping the snail or current stone directly
+  const triggerSnailPeek = useCallback(() => {
+    calmAudio.unlock();
+    resetIdleTimer();
+    if (snailStateRef.current.isMoving || snailStateRef.current.isEating) return;
+
+    calmAudio.playSnailPeek();
+    updateSnailState((prev) => ({ ...prev, isPeeking: true, isWiggling: false }));
+    setTimeout(() => {
+      updateSnailState((prev) => ({ ...prev, isPeeking: false }));
+    }, 650);
+  }, [resetIdleTimer, updateSnailState]);
+
+  // Spawn gentle tactile water ripple when tapping anywhere in the calm pond
+  const triggerWaterRipple = useCallback((clientX: number, clientY: number) => {
+    calmAudio.playWaterDrop();
+    const rect = containerRef.current?.getBoundingClientRect();
+    const x = rect ? clientX - rect.left : clientX;
+    const y = rect ? clientY - rect.top : clientY;
+    const rippleId = Date.now() + Math.random();
+    setTapRipples((prev) => [...prev.slice(-4), { id: rippleId, x, y }]);
+    setTimeout(() => {
+      setTapRipples((prev) => prev.filter((r) => r.id !== rippleId));
+    }, 800);
+  }, []);
+
 
   // Handle tile touches / jumps / waypoints (supports forward, backtracking, dead-ends)
   const handleTileInteraction = useCallback(
@@ -127,12 +162,8 @@ export const SnailPathGame: React.FC<SnailPathGameProps> = ({
           // Clear any pending queued override so the snail stops on targetTileIndex once the current hop finishes
           updateSnailState((prev) => ({ ...prev, movementQueue: [] }));
         } else {
-          // Tapped directly on current stone: trigger cute antenna micro-wiggle
-          calmAudio.playSoftWiggle();
-          updateSnailState((prev) => ({ ...prev, isWiggling: true }));
-          setTimeout(() => {
-            updateSnailState((prev) => ({ ...prev, isWiggling: false }));
-          }, 400);
+          // Tapped directly on current stone: trigger cute peek-a-boo
+          triggerSnailPeek();
         }
         return;
       }
@@ -154,7 +185,7 @@ export const SnailPathGame: React.FC<SnailPathGameProps> = ({
         }, 400);
       }
     },
-    [resetIdleTimer, updateSnailState]
+    [resetIdleTimer, triggerSnailPeek, updateSnailState]
   );
 
   const handlePointerDown = (e: React.PointerEvent) => {
@@ -162,14 +193,38 @@ export const SnailPathGame: React.FC<SnailPathGameProps> = ({
     isPointerDownRef.current = true;
     resetIdleTimer();
 
+    let handled = false;
+
     if (typeof document.elementFromPoint === 'function') {
       const element = document.elementFromPoint(e.clientX, e.clientY);
       const tileElement = element?.closest('[data-tile-id]');
+      const interactive = element?.closest(
+        '[data-testid="interactive-dragonfly"], [data-testid="snail-touch-zone"], button, [data-testid="mute-toggle"], [data-testid="menu-return-button"]'
+      );
       if (tileElement) {
+        handled = true;
         const idAttr = tileElement.getAttribute('data-tile-id');
         if (idAttr !== null) {
           handleTileInteraction(parseInt(idAttr, 10));
         }
+      } else if (interactive) {
+        handled = true;
+      }
+    }
+
+    if (!handled) {
+      const target = e.target as HTMLElement | null;
+      const isTile = target?.closest?.('[data-tile-id]');
+      const isInteractive = target?.closest?.(
+        '[data-testid="interactive-dragonfly"], [data-testid="snail-touch-zone"], button, [data-testid="mute-toggle"], [data-testid="menu-return-button"]'
+      );
+      if (isTile) {
+        const idAttr = isTile.getAttribute('data-tile-id');
+        if (idAttr !== null) {
+          handleTileInteraction(parseInt(idAttr, 10));
+        }
+      } else if (!isInteractive) {
+        triggerWaterRipple(e.clientX, e.clientY);
       }
     }
   };
@@ -384,6 +439,7 @@ export const SnailPathGame: React.FC<SnailPathGameProps> = ({
 
   return (
     <div
+      ref={containerRef}
       className="relative w-screen h-dvh overflow-hidden select-none touch-none bg-[#CFDDBF]"
       onPointerDown={handlePointerDown}
       onPointerMove={handlePointerMove}
@@ -396,6 +452,8 @@ export const SnailPathGame: React.FC<SnailPathGameProps> = ({
 
       {/* Rounded pond scene in the meadow */}
       <PondScene portrait={isPortrait} />
+      {/* Interactive Dragonfly */}
+      <Dragonfly portrait={isPortrait} />
       {/* Level Indicator (Low Stimulation: subtle dots showing level progress out of LEVEL_COUNT) */}
       <div className="absolute top-4 left-6 flex items-center space-x-1.5 pointer-events-none z-20 opacity-40">
         {Array.from({ length: LEVEL_COUNT }).map((_, idx) => (
@@ -528,13 +586,25 @@ export const SnailPathGame: React.FC<SnailPathGameProps> = ({
       >
         <div
           key={`hop-${level}-${snailState.targetTileIndex}`}
-          className="animate-snail-hop"
+          className="animate-snail-hop relative"
         >
+          {/* Active touch target on the snail for direct peek-a-boo taps */}
+          <div
+            data-testid="snail-touch-zone"
+            className="absolute -inset-2 pointer-events-auto cursor-pointer z-10"
+            style={{ touchAction: 'none' }}
+            onPointerDown={(e) => {
+              e.preventDefault();
+              e.stopPropagation();
+              triggerSnailPeek();
+            }}
+          />
           <Snail
             orientation={snailState.orientation}
             isMoving={snailState.isMoving}
             isWiggling={snailState.isWiggling}
             isEating={snailState.isEating}
+            isPeeking={snailState.isPeeking}
           />
         </div>
       </div>
@@ -567,6 +637,47 @@ export const SnailPathGame: React.FC<SnailPathGameProps> = ({
           ))}
         </div>
       )}
+      {/* Tactile water tap ripples (perspective oval matching pond POV) */}
+      {tapRipples.map((ripple) => (
+        <div
+          key={ripple.id}
+          data-testid="tap-ripple"
+          className="absolute pointer-events-none animate-tap-ripple z-10"
+          style={{
+            left: `${ripple.x}px`,
+            top: `${ripple.y}px`,
+            width: '84px',
+            height: '52px',
+          }}
+        >
+          <svg viewBox="0 0 84 52" className="w-full h-full overflow-visible">
+            {/* Outer oval ripple matching pond perspective */}
+            <ellipse
+              cx="42"
+              cy="26"
+              rx="40"
+              ry="24"
+              fill="none"
+              stroke="#EAF4F1"
+              strokeWidth={1.8}
+              vectorEffect="non-scaling-stroke"
+              opacity={0.85}
+            />
+            {/* Inner secondary ripple */}
+            <ellipse
+              cx="42"
+              cy="26"
+              rx="24"
+              ry="14.5"
+              fill="none"
+              stroke="#EAF4F1"
+              strokeWidth={1.4}
+              vectorEffect="non-scaling-stroke"
+              opacity={0.55}
+            />
+          </svg>
+        </div>
+      ))}
 
       {/* Idle helper silhouette if toddler hasn't touched the screen after 7 seconds */}
       <IdleHelper position={targetIdleTile.position} visible={showIdleHelper} />

@@ -278,6 +278,136 @@ class CalmMiniAudio {
       // Ignore
     }
   }
+
+  /**
+   * Play a gentle, organic water drop sound when touching the pond water surface.
+   */
+  public playWaterDrop() {
+    try {
+      this.initContext();
+      if (!this.ctx || this.isMuted) return;
+
+      const play = () => {
+        const ctx = this.ctx;
+        if (!ctx || this.isMuted) return;
+
+        const now = ctx.currentTime + 0.01;
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+
+        osc.type = 'sine';
+        // Gentle upward droplet swoop
+        osc.frequency.setValueAtTime(340, now);
+        osc.frequency.exponentialRampToValueAtTime(540, now + 0.08);
+
+        gain.gain.setValueAtTime(0.0001, now);
+        gain.gain.linearRampToValueAtTime(0.06, now + 0.015);
+        gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.28);
+
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+
+        osc.start(now);
+        osc.stop(now + 0.3);
+      };
+
+      if (this.ctx.state === 'suspended') {
+        void this.ctx.resume();
+      }
+      play();
+      this.scheduleSuspend(AUDIO_SUSPEND_DELAY_MS);
+    } catch {
+      // Ignore
+    }
+  }
+
+  /**
+   * Play a delicate, fluttery chime when interacting with the pond dragonfly.
+   */
+  public playDragonflyChime() {
+    try {
+      this.initContext();
+      if (!this.ctx || this.isMuted) return;
+
+      const play = () => {
+        const ctx = this.ctx;
+        if (!ctx || this.isMuted) return;
+
+        const now = ctx.currentTime + 0.01;
+        const notes = [659.25, 880.0]; // E5, A5
+        notes.forEach((freq, idx) => {
+          const t = now + idx * 0.09;
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(freq, t);
+
+          gain.gain.setValueAtTime(0.0001, t);
+          gain.gain.linearRampToValueAtTime(0.07, t + 0.015);
+          gain.gain.exponentialRampToValueAtTime(0.0001, t + 0.45);
+
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+
+          osc.start(t);
+          osc.stop(t + 0.5);
+        });
+      };
+
+      if (this.ctx.state === 'suspended') {
+        void this.ctx.resume();
+      }
+      play();
+      this.scheduleSuspend(AUDIO_SUSPEND_DELAY_MS);
+    } catch {
+      // Ignore
+    }
+  }
+
+  /**
+   * Play a cheerful, warm two-tone peek-a-boo chime when tapping the snail directly.
+   */
+  public playSnailPeek() {
+    try {
+      this.initContext();
+      if (!this.ctx || this.isMuted) return;
+
+      const play = () => {
+        const ctx = this.ctx;
+        if (!ctx || this.isMuted) return;
+
+        const now = ctx.currentTime + 0.01;
+        const notes = [329.63, 440.0]; // E4, A4
+        notes.forEach((freq, idx) => {
+          const t = now + idx * 0.12;
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(freq, t);
+
+          gain.gain.setValueAtTime(0.0001, t);
+          gain.gain.linearRampToValueAtTime(0.09, t + 0.02);
+          gain.gain.exponentialRampToValueAtTime(0.0001, t + 0.5);
+
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+
+          osc.start(t);
+          osc.stop(t + 0.55);
+        });
+      };
+
+      if (this.ctx.state === 'suspended') {
+        void this.ctx.resume();
+      }
+      play();
+      this.scheduleSuspend(AUDIO_SUSPEND_DELAY_MS);
+    } catch {
+      // Ignore
+    }
+  }
 }
 
 export const calmAudio = new CalmMiniAudio();

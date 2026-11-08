@@ -22,6 +22,7 @@ export interface SnailState {
   orientation: 'left' | 'right';
   isWiggling: boolean;
   isEating: boolean;
+  isPeeking?: boolean;
 }
 
 // Pentatonic scale frequencies in Hz

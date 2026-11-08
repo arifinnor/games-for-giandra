@@ -12,7 +12,7 @@ export default defineConfig({
   workers: 1,
   reporter: 'list',
   use: {
-    baseURL: 'http://localhost:5173',
+    baseURL: 'http://localhost:5176',
     trace: 'on-first-retry',
   },
   projects: [
@@ -36,8 +36,8 @@ export default defineConfig({
     },
   ],
   webServer: {
-    command: 'npm run dev -- --port 5173',
-    port: 5173,
+    command: 'npm run dev -- --port 5176',
+    port: 5176,
     reuseExistingServer: !process.env.CI,
   },
 });

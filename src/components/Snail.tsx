@@ -5,6 +5,7 @@ interface SnailProps {
   isMoving: boolean;
   isWiggling: boolean;
   isEating: boolean;
+  isPeeking?: boolean;
 }
 
 export const Snail: React.FC<SnailProps> = ({
@@ -12,6 +13,7 @@ export const Snail: React.FC<SnailProps> = ({
   isMoving,
   isWiggling,
   isEating,
+  isPeeking = false,
 }) => {
   const isFlipped = orientation === 'left';
 
@@ -28,13 +30,15 @@ export const Snail: React.FC<SnailProps> = ({
     >
       <div
         className={`w-full h-full ${
-          isWiggling
-            ? 'animate-snail-wiggle'
-            : isEating
-              ? 'animate-snail-munch'
-              : isMoving
-                ? 'animate-snail-crawl'
-                : ''
+          isPeeking
+            ? 'animate-snail-peek'
+            : isWiggling
+              ? 'animate-snail-wiggle'
+              : isEating
+                ? 'animate-snail-munch'
+                : isMoving
+                  ? 'animate-snail-crawl'
+                  : ''
         }`}
         style={{ transformOrigin: 'bottom center' }}
       >
@@ -98,18 +102,44 @@ export const Snail: React.FC<SnailProps> = ({
         </g>
 
 
-        {/* Cute eye with occasional soft blink */}
-        <g className="animate-snail-blink">
-          <circle cx="103" cy="46" r="2" fill="#5C4033" />
-          <circle cx="104" cy="45" r="0.8" fill="#FFFFFF" />
-        </g>
+        {/* Cute eye: joyful crescent arc when peeking, blinking dot when calm */}
+        {isPeeking ? (
+          <path
+            data-testid="snail-eye-happy"
+            d="M 101 46 Q 103.5 43 106 46"
+            fill="none"
+            stroke="#5C4033"
+            strokeWidth="2"
+            strokeLinecap="round"
+          />
+        ) : (
+          <g className="animate-snail-blink">
+            <circle cx="103" cy="46" r="2" fill="#5C4033" />
+            <circle cx="104" cy="45" r="0.8" fill="#FFFFFF" />
+          </g>
+        )}
 
-        {/* Snail Rosy Cheek */}
-        <ellipse cx="98" cy="52" rx="3.5" ry="2.2" fill="#E8B4B8" opacity="0.6" />
+        {/* Snail Rosy Cheek (blushes a little more during peek-a-boo) */}
+        <ellipse
+          cx="98"
+          cy="52"
+          rx={isPeeking ? 4.5 : 3.5}
+          ry={isPeeking ? 3.0 : 2.2}
+          fill="#E8B4B8"
+          opacity={isPeeking ? 0.9 : 0.6}
+        />
 
-        {/* Cheerful Gentle Mouth (Smiling or munching) */}
+        {/* Cheerful Gentle Mouth (Smiling, munching, or beaming) */}
         {isEating ? (
           <ellipse cx="106" cy="54" rx="2.5" ry="3.5" fill="#7C4B3B" className="animate-pulse" />
+        ) : isPeeking ? (
+          <path
+            d="M 103 52 Q 106 57 109 52"
+            fill="none"
+            stroke="#7C4B3B"
+            strokeWidth="1.8"
+            strokeLinecap="round"
+          />
         ) : (
           <path
             d="M 104 53 Q 106 56 108 53"

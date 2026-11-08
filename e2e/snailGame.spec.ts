@@ -33,6 +33,27 @@ test.describe('Jalur Siput - Backward Movement, Intersections & Level Progressio
     await expect(snail).toBeVisible();
   });
 
+  test('micro-interactions: water ripples, snail peek-a-boo, and interactive dragonfly', async ({ page }) => {
+    // 1. Interactive dragonfly is visible and clickable
+    const dragonfly = page.locator('[data-testid="interactive-dragonfly"]');
+    await expect(dragonfly).toBeVisible();
+    await dragonfly.click();
+
+    // 2. Direct tap on resting snail triggers peek-a-boo
+    const snailTouchZone = page.locator('[data-testid="snail-touch-zone"]');
+    await snailTouchZone.click();
+    await expect(page.locator('[data-testid="snail-eye-happy"]')).toBeVisible();
+    // After ~700ms, peek finishes and eye returns to blinking state
+    await page.waitForTimeout(800);
+    await expect(page.locator('[data-testid="snail-eye-happy"]')).not.toBeVisible();
+
+    // 3. Tapping pond water spawns tactile ripple
+    const container = page.locator('[data-testid="snail-game-container"]');
+    await container.click({ position: { x: 200, y: 150 } });
+    const ripple = page.locator('[data-testid="tap-ripple"]').first();
+    await expect(ripple).toBeVisible();
+  });
+
   test('single step discrete tap advances snail forward', async ({ page }) => {
     const tile1 = page.locator('[data-testid="tile-1"]');
     await tile1.click();
@@ -63,12 +84,14 @@ test.describe('Jalur Siput - Backward Movement, Intersections & Level Progressio
   });
 
   test('higher levels have longer paths and dead-end intersection branches', async ({ page }) => {
-    // Complete Level 1 (final stone is tile-5 for level 1)
-    const finishTileLvl1 = page.locator('[data-testid="tile-5"]');
-    await finishTileLvl1.click();
+    // Advance stone by stone along Level 1 to the finish leaf (tile-5)
+    for (let i = 1; i <= 5; i++) {
+      await page.locator(`[data-testid="tile-${i}"]`).click();
+      await page.waitForTimeout(900);
+    }
 
-    // Wait for crawl + munch + crossfade transition (~6.5s)
-    await page.waitForTimeout(7500);
+    // Wait for finish leaf munch + gentle crossfade transition to level 2 (~4s)
+    await page.waitForTimeout(4500);
 
     // Now in Level 2: check that stones count increased (main trunk + dead end branch)
     // Level 2 has 7 main stones + 1 dead-end branch stone = 8 stones total (ids 0 to 7)

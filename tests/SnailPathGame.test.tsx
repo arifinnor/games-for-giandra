@@ -302,6 +302,84 @@ describe('SnailPathGame Component', () => {
     expect(screen.queryByTestId('pond-frog')).toBeNull();
     expect(container.querySelector('[data-testid*="frog"]')).toBeNull();
   });
+
+  it('spawns gentle water ripple and plays water drop sound on pond tap', () => {
+    const playWaterDropSpy = vi.spyOn(calmAudio, 'playWaterDrop');
+    render(<SnailPathGame />);
+    const container = screen.getByTestId('snail-game-container');
+
+    fireEvent.pointerDown(container, { clientX: 250, clientY: 180 });
+
+    expect(playWaterDropSpy).toHaveBeenCalled();
+    const ripples = screen.getAllByTestId('tap-ripple');
+    expect(ripples.length).toBeGreaterThan(0);
+    const rippleEl = ripples[0];
+    expect(rippleEl.style.width).toBe('84px');
+    expect(rippleEl.style.height).toBe('52px');
+    const ellipses = rippleEl.querySelectorAll('ellipse');
+    expect(ellipses.length).toBe(2);
+    // Perspective oval matching pond POV: rx > ry (foreshortened Y-axis)
+    expect(Number(ellipses[0].getAttribute('rx'))).toBeGreaterThan(
+      Number(ellipses[0].getAttribute('ry'))
+    );
+    // Ripple automatically removes itself after timeout
+    act(() => {
+      vi.advanceTimersByTime(850);
+    });
+    expect(screen.queryByTestId('tap-ripple')).toBeNull();
+    playWaterDropSpy.mockRestore();
+  });
+
+  it('triggers cute peek-a-boo and plays snail peek chime on direct snail tap or resting stone tap', () => {
+    const playSnailPeekSpy = vi.spyOn(calmAudio, 'playSnailPeek');
+    render(<SnailPathGame />);
+
+    // Direct tap on snail actor touch zone
+    const snailTouchZone = screen.getByTestId('snail-touch-zone');
+    fireEvent.pointerDown(snailTouchZone);
+
+    expect(playSnailPeekSpy).toHaveBeenCalledTimes(1);
+    expect(screen.getByTestId('snail-eye-happy')).toBeDefined();
+
+    // Peek completes after 650ms
+    act(() => {
+      vi.advanceTimersByTime(700);
+    });
+    expect(screen.queryByTestId('snail-eye-happy')).toBeNull();
+
+    // Tapping current stone also triggers peek-a-boo
+    const currentTile = screen.getByTestId('tile-0');
+    fireEvent.pointerDown(currentTile);
+    expect(playSnailPeekSpy).toHaveBeenCalledTimes(2);
+    expect(screen.getByTestId('snail-eye-happy')).toBeDefined();
+
+    act(() => {
+      vi.advanceTimersByTime(700);
+    });
+    expect(screen.queryByTestId('snail-eye-happy')).toBeNull();
+    playSnailPeekSpy.mockRestore();
+  });
+
+  it('renders interactive dragonfly and advances flight on tap with soothing chime', () => {
+    const playDragonflyChimeSpy = vi.spyOn(calmAudio, 'playDragonflyChime');
+    render(<SnailPathGame />);
+
+    const dragonfly = screen.getByTestId('interactive-dragonfly');
+    expect(dragonfly).toBeDefined();
+    const initialLeft = dragonfly.style.left;
+
+    fireEvent.pointerDown(dragonfly);
+
+    expect(playDragonflyChimeSpy).toHaveBeenCalled();
+    // Dragonfly moves to next waypoint
+    expect(dragonfly.style.left).not.toBe(initialLeft);
+
+    act(() => {
+      vi.advanceTimersByTime(1300);
+    });
+
+    playDragonflyChimeSpy.mockRestore();
+  });
 });
 
 describe('StartMenu & App Flow', () => {
