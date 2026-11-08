@@ -1,6 +1,7 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { render, screen, fireEvent, act } from '@testing-library/react';
 import { SnailPathGame } from '../src/components/SnailPathGame';
+import { PondScene } from '../src/components/PondScene';
 import { calmAudio } from '../src/audio';
 import App from '../src/App';
 import { GAME_PROGRESS_STORAGE_KEY } from '../src/utils/gameStorage';
@@ -301,6 +302,25 @@ describe('SnailPathGame Component', () => {
     // Verify no competing frog actor or false targets
     expect(screen.queryByTestId('pond-frog')).toBeNull();
     expect(container.querySelector('[data-testid*="frog"]')).toBeNull();
+  });
+  it('preserves lilypad visual dimensions and projects positions correctly in portrait mode', () => {
+    const { unmount } = render(<PondScene portrait={false} />);
+    const landscapePad = screen.getByTestId('pond-lilypad-top-main');
+    expect(landscapePad.style.left).toBe('46%');
+    expect(landscapePad.style.top).toBe('19%');
+    const landscapeSvg = landscapePad.querySelector('svg');
+    expect(landscapeSvg?.getAttribute('width')).toBe('44');
+    expect(landscapeSvg?.getAttribute('height')).toBe('33');
+    unmount();
+
+    render(<PondScene portrait={true} />);
+    const portraitPad = screen.getByTestId('pond-lilypad-top-main');
+    expect(portraitPad.style.left).toBe('12.8%');
+    expect(portraitPad.style.top).toBe('46%');
+    const portraitSvg = portraitPad.querySelector('svg');
+    expect(portraitSvg?.getAttribute('width')).toBe('44');
+    expect(portraitSvg?.getAttribute('height')).toBe('33');
+    expect(portraitPad.style.transform).toContain('scale(0.85)');
   });
 
   it('spawns gentle water ripple and plays water drop sound on pond tap', () => {

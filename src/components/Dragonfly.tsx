@@ -1,6 +1,7 @@
 import React, { useState, useCallback, useRef, useEffect } from 'react';
 import { calmAudio } from '../audio';
 import type { Point } from '../types';
+import { toPortraitPoint } from '../utils/viewOrientation';
 
 export interface DragonflyProps {
   portrait?: boolean;
@@ -15,13 +16,7 @@ const LANDSCAPE_WAYPOINTS: Point[] = [
   { x: 18, y: 32 }, // Top-left shore
 ];
 
-const PORTRAIT_WAYPOINTS: Point[] = [
-  { x: 22, y: 46 }, // Top lilypad projected
-  { x: 78, y: 74 }, // Bottom-right lilypad projected
-  { x: 80, y: 26 }, // Bottom-left lilypad projected
-  { x: 30, y: 82 }, // Reeds projected
-  { x: 35, y: 18 }, // Shore projected
-];
+const PORTRAIT_WAYPOINTS: Point[] = LANDSCAPE_WAYPOINTS.map(toPortraitPoint);
 
 const FLIGHT_DURATION_MS = 1200;
 
