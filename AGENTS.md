@@ -12,8 +12,9 @@
 - **Input Handling & Pathfinding**:
   - **Bidirectional Graph Navigation**: BFS (`findShortestPath`) allows the snail to move forward, turn back to earlier stones, or explore and backtrack out of dead-end branches.
   - **Dynamic Orientation**: Snail smoothly flips facing direction based on horizontal movement vector.
-  - **13 Progressive Levels**: Path length grows from 6 stones at Level 1 up to 15+ stones at Level 10, plus 3 advanced levels (Levels 11–13) featuring vertical up/down climbing and descending turns (`LEVEL_COUNT = 13`), with subtle low-stimulation progress dots in the top-left corner.
+  - **16 Progressive Levels**: Path length grows from 6 stones at Level 1 up to 15+ stones, interspersed with 6 hand-placed climbing and descending turn levels (Levels 4, 8, 12, 14, 15, 16; `LEVEL_COUNT = 16`), with subtle low-stimulation progress dots in the top-left corner.
   - **Dead-End Intersections**: Introduced on Level 2+, allowing toddlers to safely explore side branches with wildflower markers and backtrack freely without any fail states.
+  - **Orientation & Dynamic Projection**: Handled via `src/hooks/useIsPortrait.ts` and `src/utils/viewOrientation.ts`. In portrait (`innerHeight > innerWidth`), the scene flips diagonally ($x \leftrightarrow y$) with a $1.2\times$ lateral stretch (`PORTRAIT_STRETCH = 1.2`), running paths top-to-bottom to avoid stone overlapping on narrow phone screens ($390\text{ px}$). SVG elements flip via `PORTRAIT_SVG_TRANSFORM`.
   - Discrete Tap: advance 1 step.
   - Jump Tap: queues sequential waypoints from the current/queued position up to the target index.
   - Continuous Drag (`pointermove`): tracks traversed stones across coordinates without teleportation.
@@ -31,8 +32,9 @@
     - `SteppingStone.tsx`: Flat rounded stones with 80px+ hitboxes, water dew trail, and finish leaf/mushroom.
     - `IdleHelper.tsx`: Gentle pointing finger silhouette guide.
     - `TrailPaths.tsx`: Dotted pebble trails visualising connections between neighbouring stones.
-  - `src/utils/` — Algorithmic utilities (`pathGenerator.ts` for per-level layout recipes: arcs, valleys, S-weaves, climbs, and dead-end branches).
-  - `src/audio.ts` — Web Audio API synthesizer for pentatonic acoustic tones, munch chimes, and soft rustles.
+  - `src/hooks/` — Custom React hooks (`useIsPortrait.ts` for viewport aspect-ratio tracking).
+  - `src/utils/` — Algorithmic utilities (`pathGenerator.ts` for level recipes, `viewOrientation.ts` for affine projection, `pondShape.ts` for procedural shoreline splines, `gameStorage.ts` for local persistence).
+  - `src/audio.ts` — Web Audio API synthesizer for pentatonic acoustic tones, munch chimes, and soft rustles with automatic hardware sleep.
   - `src/types.ts` — Shared interfaces (`TileNode`, `SnailState`, `Point`) and musical constants.
 - `tests/` — Automated test suites (unit tests and component integration tests).
 
@@ -64,8 +66,18 @@ npm run lint
   - Trail: Glossy dew drop sheen fading smoothly.
 - **Touch & Mobile Constraints**:
   - `touch-action: none`, `user-select: none`, `user-scalable=no`.
-  - Every interactive stone retains an active hitbox $\ge 80 \times 80\text{ px}$.
+  - Root container must use `h-dvh` instead of `h-screen` to prevent bottom stone clipping behind mobile browser navigation bars.
+  - Every interactive stone retains an active hitbox $\ge 80 \times 80\text{ px}$ (`compact` mode scales art by $0.8\times$ without altering hitbox).
 
+## Mobile Thermal & GPU Budget Guidelines
+To prevent mobile overheating and battery drain, all UI and visual code MUST adhere to these GPU/CPU budget rules:
+- **No Dynamic CSS Filters on Animated Elements**: NEVER use `blur-2xl`/`blur-3xl` or `drop-shadow-[...]` on translating, scaling, or continuously animating elements.
+  - Ambient light/cloud blobs MUST use static CSS `radial-gradient(...)` textures + `will-change: transform`.
+  - Stone and actor under-shadows MUST use static vector SVG shapes (`<ellipse fill="..." opacity="...">`), NEVER CSS `drop-shadow` filters which force 60/120Hz GPU blur composition passes.
+- **No SVG `clipPath` on Continuously Animated Children**: Do not place moving/pulsing elements inside complex bezier `<g clipPath="...">` masks. Position ambient actors naturally within pond bounds.
+- **Gate Infinite Animations to Active Targets**: NEVER run infinite CSS keyframe loops on passive, resting elements. Stone waterline ripples (`animate-ripple-pulse`) MUST only animate when `isCurrent` or `isTarget`; resting stones display static ripples.
+- **Avoid `transform-box: fill-box` in SVG**: Animate transforms relative to explicit origin coordinates (`transform-origin: 0 0` or pixel origins) to prevent the browser from calculating bounding-box geometry on every tick.
+- **Web Audio Lifecycle & Power Down**: `AudioContext` MUST automatically `suspend()` after note decays (4s idle timer) and suspend immediately on `visibilitychange: hidden`. `unlock()` and `resume()` MUST be no-ops when muted.
 ## Testing & QA
 - **Test Runner**: Vitest with `jsdom` and `@testing-library/react`.
 - **Coverage**:
