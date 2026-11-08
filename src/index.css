@@ -245,46 +245,46 @@ html, body, #root {
   animation: pondRippleExpand 9.6s ease-out infinite;
 }
 
-/* Faint underwater fish shadow gliding across pond */
+/* Faint underwater fish shadow gliding calmly across deep pond water */
 @keyframes pondFishSwim {
   0% {
-    transform: translate(0px, 0px) rotate(3deg) scaleX(1);
+    transform: translate(0vw, 0px) rotate(2.5deg) scaleX(1);
     opacity: 0;
   }
   8% {
-    opacity: 0.15;
+    opacity: 0.18;
   }
   24% {
-    transform: translate(13px, -2px) rotate(-3deg) scaleX(1);
+    transform: translate(12vw, -3px) rotate(-2.5deg) scaleX(1);
   }
   42% {
-    opacity: 0.15;
+    opacity: 0.18;
   }
   48% {
-    transform: translate(26px, 0.5px) rotate(2deg) scaleX(1);
+    transform: translate(24vw, 1px) rotate(2deg) scaleX(1);
     opacity: 0;
   }
   50% {
-    transform: translate(26px, 1.2px) rotate(-3deg) scaleX(-1);
+    transform: translate(24vw, 2px) rotate(-2deg) scaleX(-1);
     opacity: 0;
   }
   58% {
-    opacity: 0.15;
+    opacity: 0.18;
   }
   75% {
-    transform: translate(13px, 2.8px) rotate(3deg) scaleX(-1);
+    transform: translate(12vw, 4px) rotate(2.5deg) scaleX(-1);
   }
   92% {
-    opacity: 0.15;
+    opacity: 0.18;
   }
   98%, 100% {
-    transform: translate(0px, 0px) rotate(-2deg) scaleX(-1);
+    transform: translate(0vw, 0px) rotate(-2deg) scaleX(-1);
     opacity: 0;
   }
 }
 .animate-pond-fish {
-  opacity: 0.14;
-  animation: pondFishSwim 36s ease-in-out infinite;
+  opacity: 0.18;
+  animation: pondFishSwim 32s ease-in-out infinite;
 }
 
 /* Subtle fish tail fin oscillation */

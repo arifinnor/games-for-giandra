@@ -76,52 +76,70 @@ export const PondScene: React.FC<{ portrait?: boolean }> = ({ portrait = false }
           {/* Water */}
           <path data-testid="pond-water" d={pondOutlinePath(1)} fill="url(#pondWater)" />
 
-          {/* Shallow-light inner band */}
+          {/* Shallow-light inner shelf */}
+          <path d={pondOutlinePath(0.92)} fill="#BDD8D2" opacity={0.45} />
           <path
-            d={pondOutlinePath(0.9)}
+            d={pondOutlinePath(0.92)}
             fill="none"
-            stroke="#E8F2F0"
-            strokeWidth={3}
+            stroke="#EAF4F1"
+            strokeWidth={1.5}
             vectorEffect="non-scaling-stroke"
             opacity={0.5}
           />
 
-          {/* Underwater fish shadow */}
-          <g data-testid="pond-fish" className="pointer-events-none">
-            <g transform="translate(36, 51)">
-              <g className="animate-pond-fish">
-                {/* Fish body */}
-                <path
-                  d="M -2.2 0 C -1.4 -0.95 1.1 -1.05 2.4 0 C 1.1 1.05 -1.4 0.95 -2.2 0 Z"
-                  fill="#5E8E8B"
-                />
-                {/* Pectoral fins */}
-                <ellipse
-                  cx="0.4"
-                  cy="-0.85"
-                  rx="0.65"
-                  ry="0.28"
-                  transform="rotate(-28 0.4 -0.85)"
-                  fill="#5E8E8B"
-                  opacity="0.8"
-                />
-                <ellipse
-                  cx="0.4"
-                  cy="0.85"
-                  rx="0.65"
-                  ry="0.28"
-                  transform="rotate(28 0.4 0.85)"
-                  fill="#5E8E8B"
-                  opacity="0.8"
-                />
-                {/* Tail fin */}
-                <g className="animate-fish-tail" style={{ transformOrigin: '-2.1px 0px' }}>
-                  <path d="M -2.0 0 L -3.4 -0.85 Q -2.9 0 -3.4 0.85 Z" fill="#5E8E8B" />
-                </g>
-              </g>
-            </g>
+          {/* Submerged river pebbles on shallow pond bed */}
+          <g data-testid="pond-bed-pebbles" className="pointer-events-none" opacity={0.32}>
+            {/* North-west pebble cluster */}
+            <ellipse cx="32" cy="24" rx="1.6" ry="1.1" transform="rotate(-15 32 24)" fill="#688C86" />
+            <ellipse cx="34.2" cy="25.2" rx="1.1" ry="0.8" transform="rotate(22 34.2 25.2)" fill="#789C96" />
+            <ellipse cx="31.2" cy="26" rx="0.8" ry="0.6" fill="#88ACA6" />
+
+            {/* South-east pebble cluster */}
+            <ellipse cx="69" cy="74" rx="1.8" ry="1.2" transform="rotate(35 69 74)" fill="#688C86" />
+            <ellipse cx="71.5" cy="73" rx="1.2" ry="0.9" transform="rotate(-18 71.5 73)" fill="#789C96" />
+            <ellipse cx="67.5" cy="76" rx="0.9" ry="0.65" fill="#88ACA6" />
+
+            {/* South-west pebble cluster */}
+            <ellipse cx="23" cy="67" rx="1.5" ry="1.0" transform="rotate(28 23 67)" fill="#688C86" />
+            <ellipse cx="25.2" cy="68.2" rx="1.0" ry="0.75" transform="rotate(-10 25.2 68.2)" fill="#789C96" />
           </g>
 
+          {/* Submerged aquatic watergrass fronds along the bank */}
+          <g data-testid="pond-watergrass" className="pointer-events-none" opacity={0.32}>
+            {/* East bank fronds */}
+            <path d="M 78 34 Q 75 30 72 26 Q 74 31 77 35 Z" fill="#5C8567" />
+            <path d="M 79 36 Q 76 33 74 29 Q 76 34 78.5 37 Z" fill="#6E9979" />
+            <path d="M 80 38 Q 78 35 77 31 Q 78.5 36 80 39 Z" fill="#5C8567" />
+
+            {/* West bank fronds */}
+            <path d="M 21 38 Q 24 34 26 30 Q 24 35 21.5 39 Z" fill="#5C8567" />
+            <path d="M 20 41 Q 23 37 25 33 Q 23 38 20.5 42 Z" fill="#6E9979" />
+          </g>
+
+          {/* Mid-depth water shelf */}
+          <path d={pondOutlinePath(0.72)} fill="#8CAFA8" opacity={0.52} />
+          <path
+            d={pondOutlinePath(0.72)}
+            fill="none"
+            stroke="#B0D5CE"
+            strokeWidth={1.2}
+            vectorEffect="non-scaling-stroke"
+            opacity={0.4}
+          />
+
+          {/* Deep water core (lagoon depth) */}
+          <path d={pondOutlinePath(0.48)} fill="#648E88" opacity={0.58} />
+          <path
+            d={pondOutlinePath(0.48)}
+            fill="none"
+            stroke="#8EB7B0"
+            strokeWidth={1}
+            vectorEffect="non-scaling-stroke"
+            opacity={0.35}
+          />
+
+          {/* Deepest central trench */}
+          <path d={pondOutlinePath(0.28)} fill="#4E7872" opacity={0.42} />
           {/* Water surface ripples */}
           <g data-testid="pond-ripples" className="pointer-events-none">
             {POND_RIPPLES.map((r) => {
@@ -158,6 +176,106 @@ export const PondScene: React.FC<{ portrait?: boolean }> = ({ portrait = false }
           </g>
         </g>
       </svg>
+      {/* Underwater fish shadows: calm horizontal glide across deep pond water */}
+      <div
+        data-testid="pond-fish"
+        className="absolute inset-0 w-full h-full pointer-events-none overflow-hidden"
+      >
+        {/* Parent fish */}
+        <div
+          className="absolute -translate-x-1/2 -translate-y-1/2"
+          style={{
+            left: '36%',
+            top: portrait ? '49%' : '50%',
+          }}
+        >
+          <div className="animate-pond-fish">
+            <svg
+              width={portrait ? 56 : 64}
+              height={portrait ? 28 : 32}
+              viewBox="-36 -16 64 32"
+              className="overflow-visible"
+            >
+              {/* Fish body */}
+              <path
+                d="M -22 0 C -14 -9.5 11 -10.5 24 0 C 11 10.5 -14 9.5 -22 0 Z"
+                fill="#4D7672"
+              />
+              {/* Pectoral fins */}
+              <ellipse
+                cx="4"
+                cy="-8.5"
+                rx="6.5"
+                ry="2.8"
+                transform="rotate(-28 4 -8.5)"
+                fill="#4D7672"
+                opacity="0.85"
+              />
+              <ellipse
+                cx="4"
+                cy="8.5"
+                rx="6.5"
+                ry="2.8"
+                transform="rotate(28 4 8.5)"
+                fill="#4D7672"
+                opacity="0.85"
+              />
+              {/* Tail fin */}
+              <g className="animate-fish-tail" style={{ transformOrigin: '-20px 0px' }}>
+                <path d="M -20 0 L -34 -8.5 Q -29 0 -34 8.5 Z" fill="#4D7672" />
+              </g>
+            </svg>
+          </div>
+        </div>
+
+        {/* Companion baby fish shadow gliding gently behind */}
+        <div
+          className="absolute -translate-x-1/2 -translate-y-1/2"
+          style={{
+            left: '39%',
+            top: portrait ? '53%' : '54%',
+          }}
+        >
+          <div className="animate-pond-fish" style={{ animationDelay: '-3.8s' }}>
+            <svg
+              width={portrait ? 36 : 42}
+              height={portrait ? 18 : 21}
+              viewBox="-36 -16 64 32"
+              className="overflow-visible"
+            >
+              {/* Little fish body */}
+              <path
+                d="M -22 0 C -14 -9.5 11 -10.5 24 0 C 11 10.5 -14 9.5 -22 0 Z"
+                fill="#4D7672"
+              />
+              {/* Pectoral fins */}
+              <ellipse
+                cx="4"
+                cy="-8.5"
+                rx="6.5"
+                ry="2.8"
+                transform="rotate(-28 4 -8.5)"
+                fill="#4D7672"
+                opacity="0.8"
+              />
+              <ellipse
+                cx="4"
+                cy="8.5"
+                rx="6.5"
+                ry="2.8"
+                transform="rotate(28 4 8.5)"
+                fill="#4D7672"
+                opacity="0.8"
+              />
+              {/* Tail fin */}
+              <g className="animate-fish-tail" style={{ transformOrigin: '-20px 0px', animationDelay: '-1.2s' }}>
+                <path d="M -20 0 L -34 -8.5 Q -29 0 -34 8.5 Z" fill="#4D7672" />
+              </g>
+            </svg>
+          </div>
+        </div>
+      </div>
+
 
       {/* Floating lilypads: independent layer with preserved aspect ratio */}
       <div data-testid="pond-lilypads" className="absolute inset-0 w-full h-full pointer-events-none">

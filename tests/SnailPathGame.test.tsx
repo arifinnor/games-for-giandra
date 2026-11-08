@@ -299,6 +299,8 @@ describe('SnailPathGame Component', () => {
     const fish = screen.getByTestId('pond-fish');
     expect(fish).toBeDefined();
 
+    expect(screen.getByTestId('pond-bed-pebbles')).toBeDefined();
+    expect(screen.getByTestId('pond-watergrass')).toBeDefined();
     // Verify no competing frog actor or false targets
     expect(screen.queryByTestId('pond-frog')).toBeNull();
     expect(container.querySelector('[data-testid*="frog"]')).toBeNull();
@@ -321,6 +323,21 @@ describe('SnailPathGame Component', () => {
     expect(portraitSvg?.getAttribute('width')).toBe('44');
     expect(portraitSvg?.getAttribute('height')).toBe('33');
     expect(portraitPad.style.transform).toContain('scale(0.85)');
+  });
+  it('renders pond depth layers and keeps fish swimming horizontally in portrait mode', () => {
+    const { unmount } = render(<PondScene portrait={false} />);
+    const landscapeFish = screen.getByTestId('pond-fish');
+    expect(landscapeFish).toBeDefined();
+    expect(screen.getByTestId('pond-bed-pebbles')).toBeDefined();
+    expect(screen.getByTestId('pond-watergrass')).toBeDefined();
+    unmount();
+
+    render(<PondScene portrait={true} />);
+    const portraitFish = screen.getByTestId('pond-fish');
+    expect(portraitFish).toBeDefined();
+    const parentFish = portraitFish.firstElementChild as HTMLElement;
+    expect(parentFish.style.top).toBe('49%');
+    expect(parentFish.style.left).toBe('36%');
   });
 
   it('spawns gentle water ripple and plays water drop sound on pond tap', () => {
