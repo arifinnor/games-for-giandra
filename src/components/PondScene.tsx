@@ -20,6 +20,23 @@ export const POND_LILYPADS: readonly PondLilypadSpec[] = [
   { id: 'bottom-right-small', cx: 70.2, cy: 79.5, rx: 1.3, ry: 0.98, rotation: -95, delay: '-5.1s' },
 ];
 
+interface ShoreClusterSpec {
+  id: string;
+  cx: number;
+  cy: number;
+  rotation: number;
+  hasCattail?: boolean;
+}
+
+const SHORE_CLUSTERS: readonly ShoreClusterSpec[] = [
+  { id: 'nw', cx: 24, cy: 19, rotation: 12, hasCattail: true },
+  { id: 'n', cx: 52, cy: 13.5, rotation: -6 },
+  { id: 'ne', cx: 77, cy: 19, rotation: -18, hasCattail: true },
+  { id: 'sw', cx: 23, cy: 80, rotation: 24, hasCattail: true },
+  { id: 's', cx: 48, cy: 87, rotation: 8 },
+  { id: 'se', cx: 78, cy: 80, rotation: -20 },
+];
+
 interface PondRippleSpec {
   id: string;
   cx: number;
@@ -67,80 +84,48 @@ export const PondScene: React.FC<{ portrait?: boolean }> = ({ portrait = false }
           </clipPath>
         </defs>
         <g transform={portrait ? PORTRAIT_SVG_TRANSFORM : undefined}>
-          {/* Grassy shore ring */}
-          <path d={pondOutlinePath(1.06)} fill="#B9CC9F" />
+          {/* Outer meadow bank rim with clear contrast against meadow (#CFDDBF) */}
+          <path d={pondOutlinePath(1.12)} fill="#8EA872" />
+          <path
+            d={pondOutlinePath(1.12)}
+            fill="none"
+            stroke="#758E5C"
+            strokeWidth={1.8}
+            vectorEffect="non-scaling-stroke"
+            opacity={0.45}
+          />
 
-          {/* Sandy edge */}
-          <path d={pondOutlinePath(1.02)} fill="#E6DEC8" />
+          {/* Lush moss bank inner shelf */}
+          <path d={pondOutlinePath(1.06)} fill="#A2BE83" />
 
-          {/* Water */}
+          {/* Warm sandy beach ring */}
+          <path d={pondOutlinePath(1.03)} fill="#DDD2B8" />
+
+          {/* Wet sand rim along water's edge */}
+          <path d={pondOutlinePath(1.012)} fill="#C2B493" />
+
+          {/* Water body: Clean, calm original mint-teal water gradient restored */}
           <path data-testid="pond-water" d={pondOutlinePath(1)} fill="url(#pondWater)" />
 
-          {/* Shallow-light inner shelf */}
-          <path d={pondOutlinePath(0.92)} fill="#BDD8D2" opacity={0.45} />
+          {/* Glistening white shoreline waterline crest */}
+          <path
+            d={pondOutlinePath(1)}
+            fill="none"
+            stroke="#FFFFFF"
+            strokeWidth={1.8}
+            vectorEffect="non-scaling-stroke"
+            opacity={0.75}
+          />
+
+          {/* Shallow light inner water contour */}
           <path
             d={pondOutlinePath(0.92)}
             fill="none"
             stroke="#EAF4F1"
-            strokeWidth={1.5}
+            strokeWidth={2}
             vectorEffect="non-scaling-stroke"
             opacity={0.5}
           />
-
-          {/* Submerged river pebbles on shallow pond bed */}
-          <g data-testid="pond-bed-pebbles" className="pointer-events-none" opacity={0.32}>
-            {/* North-west pebble cluster */}
-            <ellipse cx="32" cy="24" rx="1.6" ry="1.1" transform="rotate(-15 32 24)" fill="#688C86" />
-            <ellipse cx="34.2" cy="25.2" rx="1.1" ry="0.8" transform="rotate(22 34.2 25.2)" fill="#789C96" />
-            <ellipse cx="31.2" cy="26" rx="0.8" ry="0.6" fill="#88ACA6" />
-
-            {/* South-east pebble cluster */}
-            <ellipse cx="69" cy="74" rx="1.8" ry="1.2" transform="rotate(35 69 74)" fill="#688C86" />
-            <ellipse cx="71.5" cy="73" rx="1.2" ry="0.9" transform="rotate(-18 71.5 73)" fill="#789C96" />
-            <ellipse cx="67.5" cy="76" rx="0.9" ry="0.65" fill="#88ACA6" />
-
-            {/* South-west pebble cluster */}
-            <ellipse cx="23" cy="67" rx="1.5" ry="1.0" transform="rotate(28 23 67)" fill="#688C86" />
-            <ellipse cx="25.2" cy="68.2" rx="1.0" ry="0.75" transform="rotate(-10 25.2 68.2)" fill="#789C96" />
-          </g>
-
-          {/* Submerged aquatic watergrass fronds along the bank */}
-          <g data-testid="pond-watergrass" className="pointer-events-none" opacity={0.32}>
-            {/* East bank fronds */}
-            <path d="M 78 34 Q 75 30 72 26 Q 74 31 77 35 Z" fill="#5C8567" />
-            <path d="M 79 36 Q 76 33 74 29 Q 76 34 78.5 37 Z" fill="#6E9979" />
-            <path d="M 80 38 Q 78 35 77 31 Q 78.5 36 80 39 Z" fill="#5C8567" />
-
-            {/* West bank fronds */}
-            <path d="M 21 38 Q 24 34 26 30 Q 24 35 21.5 39 Z" fill="#5C8567" />
-            <path d="M 20 41 Q 23 37 25 33 Q 23 38 20.5 42 Z" fill="#6E9979" />
-          </g>
-
-          {/* Mid-depth water shelf */}
-          <path d={pondOutlinePath(0.72)} fill="#8CAFA8" opacity={0.52} />
-          <path
-            d={pondOutlinePath(0.72)}
-            fill="none"
-            stroke="#B0D5CE"
-            strokeWidth={1.2}
-            vectorEffect="non-scaling-stroke"
-            opacity={0.4}
-          />
-
-          {/* Deep water core (lagoon depth) */}
-          <path d={pondOutlinePath(0.48)} fill="#648E88" opacity={0.58} />
-          <path
-            d={pondOutlinePath(0.48)}
-            fill="none"
-            stroke="#8EB7B0"
-            strokeWidth={1}
-            vectorEffect="non-scaling-stroke"
-            opacity={0.35}
-          />
-
-          {/* Deepest central trench */}
-          <path d={pondOutlinePath(0.28)} fill="#4E7872" opacity={0.42} />
-          {/* Water surface ripples */}
           <g data-testid="pond-ripples" className="pointer-events-none">
             {POND_RIPPLES.map((r) => {
               const innerDelay = `${(parseFloat(r.delay) - 1.4).toFixed(1)}s`;
@@ -273,6 +258,85 @@ export const PondScene: React.FC<{ portrait?: boolean }> = ({ portrait = false }
               </g>
             </svg>
           </div>
+        </div>
+      </div>
+      {/* Shoreline Rocks and Grass clusters (Bebatuan dan Rumput di Pinggiran Kolam) */}
+      <div data-testid="pond-bed-pebbles" className="absolute inset-0 w-full h-full pointer-events-none">
+        <div data-testid="pond-watergrass" className="absolute inset-0 w-full h-full pointer-events-none">
+        {SHORE_CLUSTERS.map((cluster) => {
+          const pos = portrait ? toPortraitPoint({ x: cluster.cx, y: cluster.cy }) : { x: cluster.cx, y: cluster.cy };
+          return (
+            <div
+              key={cluster.id}
+              data-testid={`pond-shore-cluster-${cluster.id}`}
+              className="absolute -translate-x-1/2 -translate-y-1/2 pointer-events-none flex items-center justify-center"
+              style={{
+                left: `${pos.x}%`,
+                top: `${pos.y}%`,
+                transform: `rotate(${cluster.rotation}deg) scale(${portrait ? 0.85 : 1})`,
+              }}
+            >
+              <svg
+                width={48}
+                height={40}
+                viewBox="-24 -24 48 40"
+                className="overflow-visible"
+              >
+                {/* Under-shadow below stones and grass */}
+                <ellipse cx="0" cy="4" rx="16" ry="7" fill="#4B5E3C" opacity="0.22" />
+
+                {/* Shoreline grass blades and cattails (rumput) */}
+                <g className="shore-watergrass">
+                  <path d="M -5 2 Q -10 -10 -16 -16 Q -8 -8 -2 2 Z" fill="#6A9452" />
+                  <path d="M -2 2 Q 0 -14 2 -21 Q 4 -12 4 2 Z" fill="#7FA964" />
+                  <path d="M 2 2 Q 8 -10 14 -14 Q 7 -7 4 2 Z" fill="#5F8848" />
+                  {cluster.hasCattail && (
+                    <>
+                      <path d="M 5 2 Q 7 -12 8 -26" stroke="#6F9357" strokeWidth="1.8" strokeLinecap="round" fill="none" />
+                      <rect x="5.5" y="-24" width="4.5" height="11" rx="2.2" fill="#8C6548" />
+                    </>
+                  )}
+                </g>
+
+                {/* Shoreline river rocks and boulders (bebatuan) */}
+                <g className="shore-bed-pebbles">
+                  {/* Main granite boulder */}
+                  <path
+                    d="M -13 2 C -13 -7 -5 -12 3 -11 C 11 -10 14 -5 13 3 C 12 9 5 11 -3 10 C -10 9 -13 7 -13 2 Z"
+                    fill="#B3AFA4"
+                    stroke="#969185"
+                    strokeWidth={1.2}
+                    strokeLinejoin="round"
+                  />
+                  {/* Top highlight crest */}
+                  <path
+                    d="M -9 -3 C -6 -8 0 -8 6 -5"
+                    stroke="#DCD8CE"
+                    strokeWidth={1.4}
+                    strokeLinecap="round"
+                    fill="none"
+                    opacity="0.8"
+                  />
+                  {/* Soft moss patch on rock */}
+                  <ellipse cx="-4" cy="-1.5" rx="3.5" ry="2" fill="#85A46C" opacity="0.85" />
+
+                  {/* Small companion pebble resting beside boulder */}
+                  <ellipse
+                    cx="10"
+                    cy="4.5"
+                    rx="5.5"
+                    ry="3.8"
+                    transform="rotate(-10 10 4.5)"
+                    fill="#9E998E"
+                    stroke="#858075"
+                    strokeWidth={1}
+                  />
+                  <ellipse cx="9" cy="3.2" rx="2.5" ry="1.2" fill="#C6C2B8" opacity="0.75" />
+                </g>
+              </svg>
+            </div>
+          );
+        })}
         </div>
       </div>
 
