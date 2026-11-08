@@ -40,7 +40,7 @@ export const Snail: React.FC<SnailProps> = ({
       >
       <svg
         viewBox="0 0 120 90"
-        className="w-full h-full overflow-visible drop-shadow-[0_4px_6px_rgba(0,0,0,0.06)]"
+        className="w-full h-full overflow-visible"
       >
         {/* Soft under-shadow */}
         <ellipse
@@ -49,7 +49,7 @@ export const Snail: React.FC<SnailProps> = ({
           rx="44"
           ry="9"
           fill="#4A453E"
-          opacity="0.12"
+          opacity="0.16"
         />
 
         {/* Tail and Main Snail Body (Warm Cream #FAF0E6) */}

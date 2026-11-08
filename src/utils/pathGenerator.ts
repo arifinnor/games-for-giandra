@@ -65,6 +65,7 @@ interface BranchPlan {
 
 interface CurveRecipe {
   kind: 'curve';
+  trunkCount: number;
   shape: LevelShape;
   branches: BranchPlan[];
 }
@@ -85,26 +86,62 @@ type LevelRecipe = CurveRecipe | TurnRecipe;
 // repeats while difficulty still grows calmly from 6 stones upward.
 const LEVEL_RECIPES: LevelRecipe[] = [
   // L1: gentle hill
-  { kind: 'curve', shape: { startY: 56, endY: 56, amplitude: 10, bulge: 'up', wiggle: 3 }, branches: [] },
+  { kind: 'curve', trunkCount: 6, shape: { startY: 56, endY: 56, amplitude: 10, bulge: 'up', wiggle: 3 }, branches: [] },
   // L2: soft dip with a lower dead end
-  { kind: 'curve', shape: { startY: 54, endY: 54, amplitude: 12, bulge: 'down', wiggle: 2 }, branches: [{ forkAt: 1 / 3, length: 1, dirUp: false }] },
+  { kind: 'curve', trunkCount: 7, shape: { startY: 54, endY: 54, amplitude: 12, bulge: 'down', wiggle: 2 }, branches: [{ forkAt: 1 / 3, length: 1, dirUp: false }] },
   // L3: rising diagonal crowned with a hill, flower branch above
-  { kind: 'curve', shape: { startY: 40, endY: 64, amplitude: 9, bulge: 'up', wiggle: 3 }, branches: [{ forkAt: 1 / 3, length: 1, dirUp: true }] },
-  // L4: climbing valley
-  { kind: 'curve', shape: { startY: 36, endY: 66, amplitude: 7, bulge: 'down', wiggle: 4 }, branches: [{ forkAt: 1 / 2, length: 1, dirUp: true }] },
-  // L5: sweeping descent, branch below
-  { kind: 'curve', shape: { startY: 62, endY: 40, amplitude: 10, bulge: 'up', wiggle: 3 }, branches: [{ forkAt: 1 / 3, length: 1, dirUp: false }] },
-  // L6: double weave with a two-stone exploratory branch
-  { kind: 'curve', shape: { startY: 50, endY: 50, amplitude: 13, bulge: 's', wiggle: 2 }, branches: [{ forkAt: 1 / 3, length: 2, dirUp: true }] },
-  // L7: wide valley, playful branches on both sides
-  { kind: 'curve', shape: { startY: 42, endY: 42, amplitude: 12, bulge: 'down', wiggle: 3 }, branches: [{ forkAt: 1 / 2, length: 1, dirUp: true }, { forkAt: 2 / 3, length: 1, dirUp: false }] },
-  // L8: strong climb hugging the top
-  { kind: 'curve', shape: { startY: 58, endY: 34, amplitude: 9, bulge: 'up', wiggle: 3 }, branches: [{ forkAt: 1 / 3, length: 2, dirUp: false }, { forkAt: 2 / 3, length: 1, dirUp: true }] },
-  // L9: S-slide down the screen
-  { kind: 'curve', shape: { startY: 34, endY: 62, amplitude: 10, bulge: 's', wiggle: 3 }, branches: [{ forkAt: 1 / 3, length: 1, dirUp: true }, { forkAt: 2 / 3, length: 2, dirUp: false }] },
-  // L10: grand double weave with two exploratory branches
-  { kind: 'curve', shape: { startY: 46, endY: 46, amplitude: 14, bulge: 's', wiggle: 3 }, branches: [{ forkAt: 1 / 4, length: 2, dirUp: true }, { forkAt: 2 / 3, length: 2, dirUp: false }] },
-  // L11: staircase climb — right, up, right, up… to the top-right shore
+  { kind: 'curve', trunkCount: 8, shape: { startY: 40, endY: 64, amplitude: 9, bulge: 'up', wiggle: 3 }, branches: [{ forkAt: 1 / 3, length: 1, dirUp: true }] },
+  // L4: first climb — right along the bank, one step up, right to the shore
+  {
+    kind: 'turns',
+    trunk: [
+      { x: 14, y: 58 }, { x: 26, y: 58 }, { x: 38, y: 58 }, { x: 50, y: 58 },
+      { x: 50, y: 44 }, { x: 62, y: 44 }, { x: 74, y: 44 }, { x: 86, y: 44 },
+    ],
+    branches: [{ forkIndex: 2, points: [{ x: 38, y: 70 }] }],
+  },
+  // L5: climbing valley
+  { kind: 'curve', trunkCount: 9, shape: { startY: 36, endY: 66, amplitude: 7, bulge: 'down', wiggle: 4 }, branches: [{ forkAt: 1 / 2, length: 1, dirUp: true }] },
+  // L6: sweeping descent, branch below
+  { kind: 'curve', trunkCount: 10, shape: { startY: 62, endY: 40, amplitude: 10, bulge: 'up', wiggle: 3 }, branches: [{ forkAt: 1 / 3, length: 1, dirUp: false }] },
+  // L7: double weave with a two-stone exploratory branch
+  { kind: 'curve', trunkCount: 11, shape: { startY: 50, endY: 50, amplitude: 13, bulge: 's', wiggle: 2 }, branches: [{ forkAt: 1 / 3, length: 2, dirUp: true }] },
+  // L8: little hill — climb up, cross the top, walk back down
+  {
+    kind: 'turns',
+    trunk: [
+      { x: 14, y: 62 }, { x: 26, y: 62 }, { x: 26, y: 50 }, { x: 26, y: 38 }, { x: 38, y: 38 },
+      { x: 50, y: 38 }, { x: 62, y: 38 }, { x: 62, y: 50 }, { x: 62, y: 62 }, { x: 74, y: 62 },
+      { x: 86, y: 62 },
+    ],
+    branches: [
+      { forkIndex: 4, points: [{ x: 38, y: 50 }, { x: 38, y: 62 }] },
+      { forkIndex: 7, points: [{ x: 74, y: 50 }] },
+    ],
+  },
+  // L9: wide valley, playful branches on both sides
+  { kind: 'curve', trunkCount: 12, shape: { startY: 42, endY: 42, amplitude: 12, bulge: 'down', wiggle: 3 }, branches: [{ forkAt: 1 / 2, length: 1, dirUp: true }, { forkAt: 2 / 3, length: 1, dirUp: false }] },
+  // L10: strong climb hugging the top
+  { kind: 'curve', trunkCount: 13, shape: { startY: 58, endY: 34, amplitude: 9, bulge: 'up', wiggle: 3 }, branches: [{ forkAt: 1 / 3, length: 2, dirUp: false }, { forkAt: 2 / 3, length: 1, dirUp: true }] },
+  // L11: S-slide down the screen
+  { kind: 'curve', trunkCount: 14, shape: { startY: 34, endY: 62, amplitude: 10, bulge: 's', wiggle: 3 }, branches: [{ forkAt: 1 / 3, length: 1, dirUp: true }, { forkAt: 2 / 3, length: 2, dirUp: false }] },
+  // L12: zigzag pond — up, across, down into the shallows, up again
+  {
+    kind: 'turns',
+    trunk: [
+      { x: 14, y: 58 }, { x: 23, y: 58 }, { x: 23, y: 46 }, { x: 23, y: 34 }, { x: 32, y: 34 },
+      { x: 41, y: 34 }, { x: 41, y: 46 }, { x: 41, y: 58 }, { x: 41, y: 70 }, { x: 50, y: 70 },
+      { x: 59, y: 70 }, { x: 59, y: 58 }, { x: 59, y: 46 }, { x: 68, y: 46 }, { x: 77, y: 46 },
+      { x: 86, y: 46 },
+    ],
+    branches: [
+      { forkIndex: 4, points: [{ x: 32, y: 22 }] },
+      { forkIndex: 14, points: [{ x: 77, y: 58 }, { x: 77, y: 70 }] },
+    ],
+  },
+  // L13: grand double weave with two exploratory branches
+  { kind: 'curve', trunkCount: 15, shape: { startY: 46, endY: 46, amplitude: 14, bulge: 's', wiggle: 3 }, branches: [{ forkAt: 1 / 4, length: 2, dirUp: true }, { forkAt: 2 / 3, length: 2, dirUp: false }] },
+  // L14: staircase climb — right, up, right, up… to the top-right shore
   {
     kind: 'turns',
     trunk: [
@@ -117,7 +154,7 @@ const LEVEL_RECIPES: LevelRecipe[] = [
       { forkIndex: 5, points: [{ x: 50, y: 70 }, { x: 59, y: 70 }] },
     ],
   },
-  // L12: castle wall — alternating up and down turns
+  // L15: castle wall — alternating up and down turns
   {
     kind: 'turns',
     trunk: [
@@ -132,7 +169,7 @@ const LEVEL_RECIPES: LevelRecipe[] = [
       { forkIndex: 12, points: [{ x: 68, y: 22 }] },
     ],
   },
-  // L13: deep serpentine — long climbs and descents across the whole pond
+  // L16: deep serpentine — long climbs and descents across the whole pond
   {
     kind: 'turns',
     trunk: [
@@ -176,15 +213,13 @@ function nudgeClear(p: Point, tiles: TileNode[], dirSign: number): Point {
 }
 
 /**
- * Build a curve-based stepping stone path network (Levels 1 to 10).
+ * Build a curve-based stepping stone path network.
  */
 function buildCurveLevel(
   recipe: CurveRecipe,
-  levelIndex: number,
   reversed: boolean
 ): TileNode[] {
-  // Main trunk length grows with level: 6 stones at level 1 up to 15 at level 10
-  const mainCount = 6 + levelIndex;
+  const mainCount = recipe.trunkCount;
   const tiles: TileNode[] = [];
 
   const startX = reversed ? 86 : 14;
@@ -272,7 +307,7 @@ function buildCurveLevel(
 }
 
 /**
- * Build an advanced turn-based stepping stone path network (Levels 11 to 13).
+ * Build a turn-based stepping stone path network.
  */
 function buildTurnLevel(recipe: TurnRecipe, reversed: boolean): TileNode[] {
   const place = (p: Point): Point => (reversed ? { x: 100 - p.x, y: p.y } : { x: p.x, y: p.y });
@@ -305,9 +340,9 @@ function buildTurnLevel(recipe: TurnRecipe, reversed: boolean): TileNode[] {
 }
 
 /**
- * Generate a stepping stone path network for a given level (1 to 13).
- * - Levels 1 to 10 follow smooth curve recipes with increasing path lengths.
- * - Levels 11 to 13 are advanced hand-placed paths featuring straight horizontal
+ * Generate a stepping stone path network for a given level (1 to LEVEL_COUNT).
+ * - Curve levels follow smooth curve recipes with increasing path lengths.
+ * - Turn levels are hand-placed paths featuring straight horizontal
  *   and vertical climbing/descending turns.
  * - Levels >= 2 introduce dead-end intersection branches where toddlers can
  *   explore, hit a calm dead-end, and turn back.
@@ -316,13 +351,13 @@ export function generateLevelPath(
   levelIndex: number = 0,
   reversed: boolean = false
 ): TileNode[] {
-  // Normalize level: 0-indexed internally (0 to 12, corresponding to levels 1 to 13)
+  // Normalize level: 0-indexed internally (0 to LEVEL_COUNT - 1, corresponding to levels 1 to LEVEL_COUNT)
   const clampedLevel = Math.max(0, Math.min(LEVEL_RECIPES.length - 1, levelIndex));
   const recipe = LEVEL_RECIPES[clampedLevel];
 
   return recipe.kind === 'turns'
     ? buildTurnLevel(recipe, reversed)
-    : buildCurveLevel(recipe, clampedLevel, reversed);
+    : buildCurveLevel(recipe, reversed);
 }
 
 

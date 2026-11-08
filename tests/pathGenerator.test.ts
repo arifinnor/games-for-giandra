@@ -2,6 +2,7 @@ import { describe, it, expect } from 'vitest';
 import { generateLevelPath, findShortestPath, distanceBetween, LEVEL_COUNT } from '../src/utils/pathGenerator';
 import { pondValue } from '../src/utils/pondShape';
 import { PENTATONIC_FREQUENCIES } from '../src/types';
+import { POND_LILYPADS } from '../src/components/PondScene';
 
 describe('Level Path Generator & Breadth-First-Search Pathfinding', () => {
   it('grows path length from level 1 through level 10', () => {
@@ -122,9 +123,28 @@ describe('Level Path Generator & Breadth-First-Search Pathfinding', () => {
       }
     }
   });
-  it('adds three advanced levels whose trunks turn up and down', () => {
-    expect(LEVEL_COUNT).toBe(13);
-    for (let lvl = 10; lvl < 13; lvl++) {
+  it('places every pond lilypad inside the shoreline and at least 8 units away from all stepping stones across all levels', () => {
+    expect(POND_LILYPADS.length).toBe(5);
+    for (const pad of POND_LILYPADS) {
+      const val = pondValue({ x: pad.cx, y: pad.cy });
+      // Inside pond shoreline
+      expect(val).toBeLessThan(0.8);
+
+      for (let lvl = 0; lvl < LEVEL_COUNT; lvl++) {
+        for (const reversed of [false, true]) {
+          const tiles = generateLevelPath(lvl, reversed);
+          for (const tile of tiles) {
+            const d = distanceBetween({ x: pad.cx, y: pad.cy }, tile.position);
+            expect(d).toBeGreaterThanOrEqual(8);
+          }
+        }
+      }
+    }
+  });
+  it('turn levels use straight runs that climb (and later also descend)', () => {
+    expect(LEVEL_COUNT).toBe(16);
+    const TURN_LEVELS = [3, 7, 11, 13, 14, 15];
+    for (const lvl of TURN_LEVELS) {
       for (const reversed of [false, true]) {
         const tiles = generateLevelPath(lvl, reversed);
         const finishId = tiles.find((t) => t.isFinish)!.id;
@@ -140,7 +160,7 @@ describe('Level Path Generator & Breadth-First-Search Pathfinding', () => {
           if (dx === 0 && dy > 0) downs++;
         }
         expect(ups).toBeGreaterThan(0);
-        if (lvl > 10) expect(downs).toBeGreaterThan(0);
+        if (lvl !== 3 && lvl !== 13) expect(downs).toBeGreaterThan(0);
         expect(tiles.some((t) => t.isDeadEnd)).toBe(true);
       }
     }

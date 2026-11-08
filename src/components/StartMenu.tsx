@@ -37,8 +37,14 @@ export const StartMenu: React.FC<StartMenuProps> = ({
       <PondScene />
 
       {/* Gentle water surface light reflections */}
-      <div className="absolute top-[32%] left-[30%] w-64 h-32 rounded-full bg-white/20 blur-2xl pointer-events-none animate-cloud-drift-a" />
-      <div className="absolute top-[48%] right-[30%] w-80 h-40 rounded-full bg-[#E8F2F0]/60 blur-3xl pointer-events-none animate-cloud-drift-b" />
+      <div
+        className="absolute top-[32%] left-[30%] w-64 h-32 rounded-full pointer-events-none animate-cloud-drift-a will-change-transform"
+        style={{ background: 'radial-gradient(ellipse at center, rgba(255, 255, 255, 0.22) 0%, rgba(255, 255, 255, 0) 70%)' }}
+      />
+      <div
+        className="absolute top-[48%] right-[30%] w-80 h-40 rounded-full pointer-events-none animate-cloud-drift-b will-change-transform"
+        style={{ background: 'radial-gradient(ellipse at center, rgba(232, 242, 240, 0.55) 0%, rgba(232, 242, 240, 0) 70%)' }}
+      />
 
       {/* Reed and cattail clusters at the water's edge */}
       <div className="absolute bottom-4 left-6 pointer-events-none opacity-40">

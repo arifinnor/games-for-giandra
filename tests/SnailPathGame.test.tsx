@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { render, screen, fireEvent, act } from '@testing-library/react';
 import { SnailPathGame } from '../src/components/SnailPathGame';
 import { calmAudio } from '../src/audio';
@@ -8,6 +8,32 @@ import { GAME_PROGRESS_STORAGE_KEY } from '../src/utils/gameStorage';
 describe('SnailPathGame Component', () => {
   beforeEach(() => {
     vi.useFakeTimers();
+  });
+  afterEach(() => {
+    Object.defineProperty(window, 'innerWidth', { configurable: true, value: 1024 });
+    Object.defineProperty(window, 'innerHeight', { configurable: true, value: 768 });
+  });
+
+  it('lays the path top-to-bottom in portrait and re-flows on rotation', () => {
+    Object.defineProperty(window, 'innerWidth', { configurable: true, value: 390 });
+    Object.defineProperty(window, 'innerHeight', { configurable: true, value: 844 });
+
+    render(<SnailPathGame />);
+    const tile0 = screen.getByTestId('tile-0');
+    const tile5 = screen.getByTestId('tile-5');
+
+    expect(tile0.style.top).toBe('14%');
+    expect(tile5.style.top).toBe('86%');
+
+    Object.defineProperty(window, 'innerWidth', { configurable: true, value: 1024 });
+    Object.defineProperty(window, 'innerHeight', { configurable: true, value: 768 });
+
+    act(() => {
+      window.dispatchEvent(new Event('resize'));
+    });
+
+    expect(tile0.style.left).toBe('14%');
+    expect(tile5.style.left).toBe('86%');
   });
 
   it('renders stepping stones, connecting trails, and snail actor', () => {
@@ -250,6 +276,31 @@ describe('SnailPathGame Component', () => {
 
     unlockSpy.mockRestore();
     playStepSpy.mockRestore();
+  });
+
+  it('renders pond environment life layers (lilypads, ripples, fish shadow) without competing frog actor or blocking pointer events', () => {
+    const { container } = render(<SnailPathGame />);
+    const pondScene = screen.getByTestId('pond-scene');
+    expect(pondScene).toBeDefined();
+    expect(pondScene.classList.contains('pointer-events-none')).toBe(true);
+
+    const lilypads = screen.getByTestId('pond-lilypads');
+    expect(lilypads).toBeDefined();
+    expect(screen.getByTestId('pond-lilypad-top-main')).toBeDefined();
+    expect(screen.getByTestId('pond-lilypad-top-small')).toBeDefined();
+    expect(screen.getByTestId('pond-lilypad-bottom-left')).toBeDefined();
+    expect(screen.getByTestId('pond-lilypad-bottom-right-main')).toBeDefined();
+    expect(screen.getByTestId('pond-lilypad-bottom-right-small')).toBeDefined();
+
+    const ripples = screen.getByTestId('pond-ripples');
+    expect(ripples).toBeDefined();
+
+    const fish = screen.getByTestId('pond-fish');
+    expect(fish).toBeDefined();
+
+    // Verify no competing frog actor or false targets
+    expect(screen.queryByTestId('pond-frog')).toBeNull();
+    expect(container.querySelector('[data-testid*="frog"]')).toBeNull();
   });
 });
 

@@ -212,6 +212,94 @@ html, body, #root {
   animation: ripplePulse 3.2s ease-in-out infinite;
 }
 
+/* Calm lilypad floating loop */
+@keyframes lilypadFloat {
+  0%, 100% {
+    transform: translate(0px, -0.25px) rotate(2.5deg);
+  }
+  50% {
+    transform: translate(0px, 0.25px) rotate(-2.5deg);
+  }
+}
+.animate-lilypad-float {
+  transform-origin: 0 0;
+  animation: lilypadFloat 7.5s ease-in-out infinite;
+}
+
+/* Concentric pond surface ripples */
+@keyframes pondRippleExpand {
+  0% {
+    transform: scale(0.55);
+    opacity: 0;
+  }
+  25% {
+    opacity: 0.42;
+  }
+  100% {
+    transform: scale(1.45);
+    opacity: 0;
+  }
+}
+.animate-pond-ripple {
+  transform-origin: 0 0;
+  animation: pondRippleExpand 9.6s ease-out infinite;
+}
+
+/* Faint underwater fish shadow gliding across pond */
+@keyframes pondFishSwim {
+  0% {
+    transform: translate(0px, 0px) rotate(3deg) scaleX(1);
+    opacity: 0;
+  }
+  8% {
+    opacity: 0.15;
+  }
+  24% {
+    transform: translate(13px, -2px) rotate(-3deg) scaleX(1);
+  }
+  42% {
+    opacity: 0.15;
+  }
+  48% {
+    transform: translate(26px, 0.5px) rotate(2deg) scaleX(1);
+    opacity: 0;
+  }
+  50% {
+    transform: translate(26px, 1.2px) rotate(-3deg) scaleX(-1);
+    opacity: 0;
+  }
+  58% {
+    opacity: 0.15;
+  }
+  75% {
+    transform: translate(13px, 2.8px) rotate(3deg) scaleX(-1);
+  }
+  92% {
+    opacity: 0.15;
+  }
+  98%, 100% {
+    transform: translate(0px, 0px) rotate(-2deg) scaleX(-1);
+    opacity: 0;
+  }
+}
+.animate-pond-fish {
+  opacity: 0.14;
+  animation: pondFishSwim 36s ease-in-out infinite;
+}
+
+/* Subtle fish tail fin oscillation */
+@keyframes fishTailSway {
+  0%, 100% {
+    transform: rotate(-8deg);
+  }
+  50% {
+    transform: rotate(8deg);
+  }
+}
+.animate-fish-tail {
+  animation: fishTailSway 2.4s ease-in-out infinite;
+}
+
 /* Respect reduced motion: calm the ambient loops, keep direct feedback */
 @media (prefers-reduced-motion: reduce) {
   .animate-cloud-drift-a,
@@ -222,7 +310,19 @@ html, body, #root {
   .animate-target-pulse,
   .animate-snail-blink,
   .animate-antenna-sway,
-  .animate-ripple-pulse {
+  .animate-ripple-pulse,
+  .animate-lilypad-float,
+  .animate-pond-ripple,
+  .animate-pond-fish,
+  .animate-fish-tail {
     animation: none;
+  }
+
+  .animate-pond-fish {
+    opacity: 0.14;
+  }
+
+  .animate-pond-ripple {
+    opacity: 0.28;
   }
 }

@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef, useCallback } from 'react';
+import React, { useState, useEffect, useRef, useCallback, useMemo } from 'react';
 import type { TileNode, SnailState } from '../types';
 import { generateLevelPath, findShortestPath, LEVEL_COUNT } from '../utils/pathGenerator';
 import { saveGameProgress } from '../utils/gameStorage';
@@ -8,7 +8,8 @@ import { SteppingStone } from './SteppingStone';
 import { TrailPaths } from './TrailPaths';
 import { IdleHelper } from './IdleHelper';
 import { PondScene } from './PondScene';
-
+import { useIsPortrait } from '../hooks/useIsPortrait';
+import { projectTiles } from '../utils/viewOrientation';
 const STEP_DURATION_MS = 800;
 const IDLE_TIMEOUT_MS = 7000;
 
@@ -49,7 +50,8 @@ export const SnailPathGame: React.FC<SnailPathGameProps> = ({
   const [tiles, setTiles] = useState<TileNode[]>(() =>
     generateLevelPath(initialLevel, initialIsReversed)
   );
-
+  const isPortrait = useIsPortrait();
+  const screenTiles = useMemo(() => projectTiles(tiles, isPortrait), [tiles, isPortrait]);
   const [snailState, setSnailState] = useState<SnailState>({
     currentTileIndex: 0,
     targetTileIndex: 0,
@@ -74,8 +76,8 @@ export const SnailPathGame: React.FC<SnailPathGameProps> = ({
   const snailStateRef = useRef<SnailState>(snailState);
   snailStateRef.current = snailState;
 
-  const tilesRef = useRef<TileNode[]>(tiles);
-  tilesRef.current = tiles;
+  const tilesRef = useRef<TileNode[]>(screenTiles);
+  tilesRef.current = screenTiles;
 
   // Keep snailStateRef synchronously synchronized whenever setSnailState is called
   const updateSnailState = useCallback((updater: React.SetStateAction<SnailState>) => {
@@ -289,8 +291,8 @@ export const SnailPathGame: React.FC<SnailPathGameProps> = ({
     const remainingQueue = snailState.movementQueue.slice(1);
     const prevTileIndex = snailState.currentTileIndex;
 
-    const currentTileObj = tiles.find((t) => t.id === prevTileIndex) || tiles[0];
-    const nextTileObj = tiles.find((t) => t.id === nextTileIndex) || tiles[0];
+    const currentTileObj = screenTiles.find((t) => t.id === prevTileIndex) || screenTiles[0];
+    const nextTileObj = screenTiles.find((t) => t.id === nextTileIndex) || screenTiles[0];
 
     // Vertical steps keep the current facing; only horizontal travel flips the snail.
     const dx = nextTileObj.position.x - currentTileObj.position.x;
@@ -369,7 +371,7 @@ export const SnailPathGame: React.FC<SnailPathGameProps> = ({
     snailState.movementQueue,
     snailState.isEating,
     snailState.currentTileIndex,
-    tiles,
+    screenTiles,
     level,
     isReversed,
     onProgressChange,
@@ -377,12 +379,12 @@ export const SnailPathGame: React.FC<SnailPathGameProps> = ({
   ]);
 
   // Current visual position of the snail (interpolated via CSS transition to targetTileIndex)
-  const visualTile = tiles.find((t) => t.id === snailState.targetTileIndex) || tiles[0];
-  const targetIdleTile = tiles.find((t) => t.id === 1) || tiles[0];
+  const visualTile = screenTiles.find((t) => t.id === snailState.targetTileIndex) || screenTiles[0];
+  const targetIdleTile = screenTiles.find((t) => t.id === 1) || screenTiles[0];
 
   return (
     <div
-      className="relative w-screen h-screen overflow-hidden select-none touch-none bg-[#CFDDBF]"
+      className="relative w-screen h-dvh overflow-hidden select-none touch-none bg-[#CFDDBF]"
       onPointerDown={handlePointerDown}
       onPointerMove={handlePointerMove}
       onPointerUp={handlePointerUp}
@@ -393,9 +395,9 @@ export const SnailPathGame: React.FC<SnailPathGameProps> = ({
       <div className="absolute inset-0 bg-gradient-to-b from-[#DCE6CF] to-[#C5D6B3] pointer-events-none" />
 
       {/* Rounded pond scene in the meadow */}
-      <PondScene />
-      {/* Level Indicator (Low Stimulation: subtle dots showing level progress out of 13) */}
-      <div className="absolute top-4 left-6 flex items-center space-x-2 pointer-events-none z-20 opacity-40">
+      <PondScene portrait={isPortrait} />
+      {/* Level Indicator (Low Stimulation: subtle dots showing level progress out of LEVEL_COUNT) */}
+      <div className="absolute top-4 left-6 flex items-center space-x-1.5 pointer-events-none z-20 opacity-40">
         {Array.from({ length: LEVEL_COUNT }).map((_, idx) => (
           <div
             key={idx}
@@ -458,10 +460,16 @@ export const SnailPathGame: React.FC<SnailPathGameProps> = ({
 
 
       {/* Gentle water surface light reflections (slow ambient drift) */}
-      <div className="absolute top-[32%] left-[30%] w-64 h-32 rounded-full bg-white/20 blur-2xl pointer-events-none animate-cloud-drift-a" />
-      <div className="absolute top-[48%] right-[30%] w-80 h-40 rounded-full bg-[#E8F2F0]/60 blur-3xl pointer-events-none animate-cloud-drift-b" />
+      <div
+        className="absolute top-[32%] left-[30%] w-64 h-32 rounded-full pointer-events-none animate-cloud-drift-a will-change-transform"
+        style={{ background: 'radial-gradient(ellipse at center, rgba(255, 255, 255, 0.22) 0%, rgba(255, 255, 255, 0) 70%)' }}
+      />
+      <div
+        className="absolute top-[48%] right-[30%] w-80 h-40 rounded-full pointer-events-none animate-cloud-drift-b will-change-transform"
+        style={{ background: 'radial-gradient(ellipse at center, rgba(232, 242, 240, 0.55) 0%, rgba(232, 242, 240, 0) 70%)' }}
+      />
       {/* Gentle pebble trails connecting the stone network */}
-      <TrailPaths tiles={tiles} />
+      <TrailPaths tiles={screenTiles} />
 
       {/* Reed and cattail clusters at the water's edge */}
       <div className="absolute bottom-4 left-6 pointer-events-none opacity-40">
@@ -485,7 +493,7 @@ export const SnailPathGame: React.FC<SnailPathGameProps> = ({
       </div>
 
       {/* Stepping Stones Path */}
-      {tiles.map((tile) => (
+      {screenTiles.map((tile) => (
         <SteppingStone
           key={`${level}-${tile.id}`}
           tile={tile}
@@ -493,6 +501,7 @@ export const SnailPathGame: React.FC<SnailPathGameProps> = ({
           isTarget={snailState.movementQueue.includes(tile.id)}
           isFinish={!!tile.isFinish}
           isDeadEnd={!!tile.isDeadEnd}
+          compact={isPortrait}
           onPointerDown={(tileId) => {
             calmAudio.unlock();
             isPointerDownRef.current = true;

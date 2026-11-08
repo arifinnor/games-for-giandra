@@ -7,6 +7,7 @@ interface SteppingStoneProps {
   isTarget: boolean;
   isFinish: boolean;
   isDeadEnd?: boolean;
+  compact?: boolean;
   onPointerDown: (tileId: number) => void;
   onPointerEnter: (tileId: number) => void;
 }
@@ -32,6 +33,7 @@ export const SteppingStone: React.FC<SteppingStoneProps> = ({
   isTarget,
   isFinish,
   isDeadEnd,
+  compact,
   onPointerDown,
   onPointerEnter,
 }) => {
@@ -62,7 +64,7 @@ export const SteppingStone: React.FC<SteppingStoneProps> = ({
       {/* Visual Stone Body */}
       <div
         className="relative w-20 h-16 flex items-center justify-center transition-transform duration-300"
-        style={{ transform: `rotate(${variant.rotate}deg) scale(${variant.scale})` }}
+        style={{ transform: `rotate(${variant.rotate}deg) scale(${variant.scale * (compact ? 0.8 : 1)})` }}
       >
         {/* Guide ring: soft pulsing halo on stones queued as destinations */}
         {isTarget && (
@@ -70,20 +72,31 @@ export const SteppingStone: React.FC<SteppingStoneProps> = ({
         )}
         <svg
           viewBox="0 0 100 80"
-          className="w-full h-full overflow-visible drop-shadow-[0_6px_8px_rgba(0,0,0,0.06)]"
+          className="w-full h-full overflow-visible"
         >
           {/* Water reflection shadow below stone */}
           <ellipse
             cx="50"
-            cy="46"
-            rx="46"
-            ry="30"
+            cy="47"
+            rx="48"
+            ry="31"
+            fill="#5E8E8B"
+            opacity="0.16"
+          />
+          <ellipse
+            cx="50"
+            cy="45"
+            rx="45"
+            ry="29"
             fill="#6E9B98"
-            opacity="0.22"
+            opacity="0.25"
           />
 
           {/* Waterline ripple ring where stone rests in water */}
-          <g className="animate-ripple-pulse" style={{ transformOrigin: '50px 62px' }}>
+          <g
+            className={isCurrent || isTarget ? 'animate-ripple-pulse' : undefined}
+            style={{ transformOrigin: '50px 62px' }}
+          >
             <ellipse
               cx="50"
               cy="62"

@@ -26,7 +26,7 @@ export const IdleHelper: React.FC<IdleHelperProps> = ({ position, visible }) => 
         {/* Semi-transparent gentle pointing finger silhouette */}
         <svg
           viewBox="0 0 48 64"
-          className="w-12 h-16 overflow-visible drop-shadow-[0_4px_6px_rgba(0,0,0,0.15)]"
+          className="w-12 h-16 overflow-visible opacity-90"
         >
           {/* Finger silhouette in soft warm sand */}
           <path

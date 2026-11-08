@@ -5,9 +5,13 @@ interface WindowWithWebKitAudio extends Window {
   webkitAudioContext?: typeof AudioContext;
 }
 
+/** Idle time after the last note's decay before the audio hardware is released. */
+const AUDIO_SUSPEND_DELAY_MS = 4000;
+
 class CalmMiniAudio {
   private ctx: AudioContext | null = null;
   private isMuted: boolean = false;
+  private suspendTimer: number | undefined = undefined;
 
   constructor() {
     if (typeof window !== 'undefined') {
@@ -22,9 +26,22 @@ class CalmMiniAudio {
       document.addEventListener('visibilitychange', () => {
         if (document.visibilityState === 'visible') {
           this.unlock();
+        } else {
+          this.scheduleSuspend(0);
         }
       });
     }
+  }
+
+  /** Release the audio hardware after the given delay (resets any pending timer). */
+  private scheduleSuspend(delayMs: number): void {
+    if (!this.ctx) return;
+    clearTimeout(this.suspendTimer);
+    this.suspendTimer = window.setTimeout(() => {
+      if (this.ctx && this.ctx.state === 'running') {
+        void this.ctx.suspend().catch(() => {});
+      }
+    }, delayMs);
   }
 
   /** Parent-facing mute control (icon toggle in the game corner) */
@@ -37,6 +54,7 @@ class CalmMiniAudio {
   }
 
   public unlock(): void {
+    if (this.isMuted) return;
     try {
       this.initContext();
       if (this.ctx) {
@@ -122,6 +140,7 @@ class CalmMiniAudio {
         void this.ctx.resume();
       }
       play();
+      this.scheduleSuspend(AUDIO_SUSPEND_DELAY_MS);
     } catch {
       // Audio playback fails silently without interrupting gameplay
     }
@@ -167,6 +186,7 @@ class CalmMiniAudio {
         void this.ctx.resume();
       }
       play();
+      this.scheduleSuspend(AUDIO_SUSPEND_DELAY_MS);
     } catch {
       // Ignore
     }
@@ -207,6 +227,7 @@ class CalmMiniAudio {
         void this.ctx.resume();
       }
       play();
+      this.scheduleSuspend(AUDIO_SUSPEND_DELAY_MS);
     } catch {
       // Ignore
     }
@@ -252,6 +273,7 @@ class CalmMiniAudio {
         void this.ctx.resume();
       }
       play();
+      this.scheduleSuspend(AUDIO_SUSPEND_DELAY_MS);
     } catch {
       // Ignore
     }
