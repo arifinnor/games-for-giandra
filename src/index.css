@@ -233,7 +233,7 @@ html, body, #root {
     opacity: 0;
   }
   25% {
-    opacity: 0.42;
+    opacity: 0.36;
   }
   100% {
     transform: scale(1.45);
@@ -245,59 +245,72 @@ html, body, #root {
   animation: pondRippleExpand 9.6s ease-out infinite;
 }
 
+/* Sunlit caustics breathing softly on the still water (opacity only, no filters) */
+@keyframes causticShimmer {
+  0%, 100% {
+    opacity: 0.55;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+.animate-caustic-shimmer {
+  animation: causticShimmer 12s ease-in-out infinite;
+}
+
 /* Faint underwater fish shadow gliding calmly across deep pond water */
 @keyframes pondFishSwim {
   0% {
-    transform: translate(0vw, 0px) rotate(2.5deg) scaleX(1);
+    transform: translate(0vw, 0px) rotate(2deg) scaleX(1);
     opacity: 0;
   }
-  8% {
+  10% {
     opacity: 0.18;
   }
-  24% {
-    transform: translate(12vw, -3px) rotate(-2.5deg) scaleX(1);
+  26% {
+    transform: translate(8vw, -4px) rotate(-2.5deg) scaleX(1);
   }
   42% {
-    opacity: 0.18;
-  }
-  48% {
-    transform: translate(24vw, 1px) rotate(2deg) scaleX(1);
-    opacity: 0;
+    transform: translate(16vw, -1px) rotate(1.5deg) scaleX(1);
   }
   50% {
-    transform: translate(24vw, 2px) rotate(-2deg) scaleX(-1);
-    opacity: 0;
+    opacity: 0.18;
   }
   58% {
+    transform: translate(24vw, 3px) rotate(-1deg) scaleX(1);
+    opacity: 0;
+  }
+  62% {
+    transform: translate(24vw, 4px) rotate(2deg) scaleX(-1);
+    opacity: 0;
+  }
+  70% {
     opacity: 0.18;
   }
-  75% {
-    transform: translate(12vw, 4px) rotate(2.5deg) scaleX(-1);
-  }
-  92% {
-    opacity: 0.18;
+  86% {
+    transform: translate(12vw, 1px) rotate(-2deg) scaleX(-1);
   }
   98%, 100% {
-    transform: translate(0vw, 0px) rotate(-2deg) scaleX(-1);
+    transform: translate(0vw, 0px) rotate(2deg) scaleX(-1);
     opacity: 0;
   }
 }
 .animate-pond-fish {
   opacity: 0.18;
-  animation: pondFishSwim 32s ease-in-out infinite;
+  animation: pondFishSwim 34s ease-in-out infinite;
 }
 
 /* Subtle fish tail fin oscillation */
 @keyframes fishTailSway {
   0%, 100% {
-    transform: rotate(-8deg);
+    transform: rotate(-7deg);
   }
   50% {
-    transform: rotate(8deg);
+    transform: rotate(7deg);
   }
 }
 .animate-fish-tail {
-  animation: fishTailSway 2.4s ease-in-out infinite;
+  animation: fishTailSway 3s ease-in-out infinite;
 }
 
 /* User touch water ripple expanding across the pond */
@@ -374,6 +387,7 @@ html, body, #root {
   .animate-ripple-pulse,
   .animate-lilypad-float,
   .animate-pond-ripple,
+  .animate-caustic-shimmer,
   .animate-pond-fish,
   .animate-fish-tail,
   .animate-dragonfly-rest,
